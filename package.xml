@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<!-- Lets colcon build openCIA when this repository sits inside a ROS 2 workspace (for example
+     as a git submodule). openCIA itself does not depend on ROS. -->
+<package format="3">
+  <name>opencia</name>
+  <version>1.0.0</version>
+  <description>Color-and-shape object detection on OpenCV 4.6 to 5.x, with no ROS dependency.</description>
+  <maintainer email="karura.urc@gmail.com">hap231</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>cmake</buildtool_depend>
+
+  <depend>libopencv-dev</depend>
+
+  <export>
+    <build_type>cmake</build_type>
+  </export>
+</package>

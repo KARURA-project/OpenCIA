@@ -1,0 +1,25 @@
+---
+# One orange traffic cone standing upright.
+# Load with: opencia_cli detect photo.jpg --config config/orange_cone.yaml
+# Keys that are left out keep their defaults; area values are original-image pixels.
+processing_scale: 0.5     # Cones are large; half resolution is about 4x faster.
+min_area_px: 400
+large_area_px: 200000     # A close cone is cut by the image border: accept it by size.
+max_candidates: 10
+max_results: 1
+color:
+   ranges:
+      - { preset: orange }  # H 5-22, S 120-255, V 100-255; tune with `opencia_cli tune`.
+   open_kernel_px: 0
+   # The white reflective bands split the cone into several blobs. A closing wider than
+   # the bands (in original-image pixels) joins them again. Scale it with the distance.
+   close_kernel_px: 0
+shape:
+   type: color_cone
+   min_score: 0.75        # IoU of the cone silhouette and its enclosing triangle.
+   min_angle_deg: 10
+   max_angle_deg: 92
+   max_tilt_deg: 25       # The base must be within 25 degrees of horizontal.
+debug:
+   log_level: warn
+   output_dir: ""

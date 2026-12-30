@@ -1,0 +1,20 @@
+# Build trees (CMake, colcon, IDEs)
+/build/
+/build-*/
+/out/
+/install/
+/log/
+CMakeUserPresets.json
+compile_commands.json
+.cache/
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Files written by the tools when run inside the repository
+*_opencia.jpg
+*_mask.png
+*_cand*_*.png
+*.annotated.jpg
+opencia_frame.jpg
