@@ -29,3 +29,15 @@ Binary compatibility and identical scores across OpenCV versions are not guarant
 1.0.0 以降は、同じメジャーバージョン内で公開 C++ API のソース互換性と文書化した CLI オプションの
 互換性を保つ方針です。更新後はアプリケーションを再ビルドしてください。バイナリ互換性や
 OpenCV のバージョン間でのスコアの一致は保証しません。
+
+## Coverage / カバレッジ
+
+On Linux, install GCC, gcovr 7+ and the usual build dependencies. Run
+`test/coverage.sh` from the checkout. Open `build-coverage/index.html` for line
+and branch details or use the Cobertura report in `build-coverage/coverage.xml`.
+The report covers library sources, public headers and the CLI. It includes
+enabled camera and GUI code even when no device or display is available.
+
+Linux で GCC と gcovr 7 以降を用意し、`test/coverage.sh` を実行します。
+`build-coverage/index.html` で行と分岐の実行状況を確認できます。
+カメラと GUI の有効・無効を揃えて比較してください。通常ビルドの設定には影響しません。
