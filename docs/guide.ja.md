@@ -127,7 +127,7 @@ README を見てください。
 | `shape.min_aspect_ratio`、`max_aspect_ratio` | 1、3 | 許す細長さの範囲です。 |
 | `shape.min_angle_deg`、`max_angle_deg` | 10、170 | 許す角の大きさ（三角形・多角形・コーン）です。 |
 | `shape.max_tilt_deg` | 25 | コーンのみ。底辺の傾きの上限です。 |
-| `shape.merge_stacked_blobs` | 1 | コーンのみ。白い帯で分かれた部分をつなぎます。 |
+| `shape.merge_stacked_blobs` | 1 | `true` / `false` または 1 / 0。コーンのみ。白い帯で分かれた部分をつなぎます。 |
 | `shape.max_stack_gap` | 1.0 | コーンのみ。帯どうしのすき間の上限（短い方の帯の高さに対する比）です。 |
 | `shape.polygon_vertices` | 6 | 多角形のみ。頂点の数です。 |
 | `shape.template_hu_moments` | 空 | テンプレートのみ。`opencia_cli hu` で得た 7 つの値です。 |
