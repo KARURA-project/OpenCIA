@@ -264,6 +264,22 @@ void test_opencv_camera() {
     options.height = 480;
     options.warmup_frames = 3;
     const std::string path = (g_dir / "capture.png").string();
+    // Incomplete or invalid sizes must never open a camera or write a default-size frame.
+    for (const auto& flag : {"--width", "--height"}) {
+        CHECK_EQ(cli({"capture", path, "--backend", "opencv", flag, "320"}), 2);
+    }
+    for (const auto& value : {"0", "-1"}) {
+        CHECK_EQ(cli({"capture", path, "--backend", "opencv", "--width", value, "--height", "240"}),
+                 2);
+    }
+    for (const auto& size : {cv::Size(640, 0), cv::Size(0, 480), cv::Size(-1, 480), cv::Size(1, -1)}) {
+        auto invalid = options;
+        invalid.width = size.width;
+        invalid.height = size.height;
+        CHECK_EQ(opencia::capture_still(path, invalid), Status::kInvalidParams);
+    }
+    CHECK_EQ(camera.index, -1);
+    CHECK(!std::filesystem::exists(path));
     CHECK_EQ(opencia::capture_still(path, options), Status::kOk);
     CHECK_EQ(camera.index, 2);
     CHECK_EQ(camera.reads, 4);
