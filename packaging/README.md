@@ -171,11 +171,13 @@ python3 packaging/preflight.py out/bookworm out/debian-bookworm-*/opencia_*.deb
 (cd out/noble && shasum -a 256 -c SHA256SUMS)
 ```
 
-Preflight checks ZIP and wheel contents for common home directory paths.
+Preflight checks ZIP and wheel contents for common home directory paths
+and macOS per-user temporary paths. A wheel linked to OpenCV in a temporary
+directory can stop working when that directory is removed.
 Build in a neutral directory such as /build, including dependencies like OpenCV.
 Inspect other package formats separately.
 
-ZIP と wheel にホームディレクトリのパスが残っていると検査で停止します。
+ZIP と wheel にホームディレクトリや macOS のユーザー別一時ディレクトリへのパスが残っていると検査で停止します。
 OpenCV などの依存ライブラリも /build などの個人名を含まない場所でビルドしてください。
 ほかの形式は別途確認してください。
 

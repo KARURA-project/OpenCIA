@@ -18,7 +18,7 @@ def git(*args):
 
 def check_home_paths(path):
     """Scan decompressed ZIP and wheel entries, including Windows wide strings."""
-    prefixes = ("/users/", "/home/", "\\users\\")
+    prefixes = ("/users/", "/home/", "/var/folders/", "\\users\\")
     markers = tuple(prefix.encode(codec) for prefix in prefixes
                     for codec in ("ascii", "utf-16le"))
     overlap = max(map(len, markers)) - 1
@@ -30,7 +30,7 @@ def check_home_paths(path):
                     chunk = stream.read(65536)
                     data = tail + chunk.lower()
                     if any(marker in data for marker in markers):
-                        raise SystemExit(f"Possible home path in {path.name}. "
+                        raise SystemExit(f"Possible home path or per-user temporary path in {path.name}. "
                                          "Rebuild in a neutral directory before staging.")
                     if not chunk:
                         break
