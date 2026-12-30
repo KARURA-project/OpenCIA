@@ -11,6 +11,7 @@
 #include <map>
 #include <numeric>
 #include <opencv2/core.hpp>
+#include <regex>
 #include <string>
 #include <vector>
 
@@ -255,6 +256,14 @@ bool is_image_file(const fs::path& path) {
     return std::find(kExtensions.begin(), kExtensions.end(), extension) != kExtensions.end();
 }
 
+// Names written by --save and by the debug and trace log levels: <stem>_opencia.jpg,
+// <stem>_mask.png and <stem>_cand<label>_<reason>.png. Matching the complete ending keeps
+// pictures such as "birthday_candle.jpg".
+bool is_generated_file(const std::string& name) {
+    static const std::regex pattern("_opencia\\.jpg$|_mask\\.png$|_cand[0-9]+_[a-z_]+\\.png$");
+    return std::regex_search(name, pattern);
+}
+
 // Expand directories into the image files they contain (sorted, not recursive), skipping
 // annotated outputs of earlier runs.
 std::vector<std::string> expand_inputs(const std::vector<std::string>& inputs) {
@@ -269,9 +278,7 @@ std::vector<std::string> expand_inputs(const std::vector<std::string>& inputs) {
         for (const auto& entry : fs::directory_iterator(input, error)) {
             const std::string name = entry.path().filename().string();
             if (entry.is_regular_file() && is_image_file(entry.path()) &&
-                name.find("_opencia.") == std::string::npos &&
-                name.find("_mask.") == std::string::npos &&
-                name.find("_cand") == std::string::npos) {
+                !is_generated_file(name)) {
                 found.push_back(entry.path().string());
             }
         }
