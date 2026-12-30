@@ -665,6 +665,8 @@ void test_params_types() {
              {"rank_by", "rank_by: [ area ]\n"},
              {"shape.type", "shape:\n  type: 5\n"},
              {"merge_stacked_blobs", "shape:\n  merge_stacked_blobs: maybe\n"},
+             {"merge_stacked_blobs", "shape:\n  merge_stacked_blobs: 2\n"},
+             {"merge_stacked_blobs", "shape:\n  merge_stacked_blobs: -1\n"},
              {"template_hu_moments", "shape:\n  template_hu_moments: [ 1, 2, 3, a, 5, 6, 7 ]\n"},
              {"output_dir", "debug:\n  output_dir: [ x ]\n"}}) {
         DetectorParams unchanged;
