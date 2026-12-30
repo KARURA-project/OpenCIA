@@ -24,6 +24,7 @@ struct DrawOptions {
 
 /// @brief Text used for a detection label, e.g. "#1 ellipse 93.2% (812, 455)".
 /// Large blobs read "#1 large blob (812, 455)"; rejected candidates end with the reason.
+/// @param detection Detection to label.
 /// @param rank 1-based position in DetectionResult::detections; 0 omits the "#n" prefix.
 std::string format_label(const Detection& detection, int rank);
 
@@ -32,6 +33,8 @@ std::string format_label(const Detection& detection, int rank);
 /// @p image may be the original picture or any resized copy of it (for example the
 /// half-size picture used for processing, or a window-sized preview): coordinates are
 /// scaled by image.size() / result.image_size.
+/// @param result Detections in the original image coordinates.
+/// @param options Controls the annotations and labels.
 /// @param image CV_8UC3 image; grayscale images are converted to BGR first.
 void draw_detections(cv::Mat& image, const DetectionResult& result,
                      const DrawOptions& options = DrawOptions());

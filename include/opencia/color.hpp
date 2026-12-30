@@ -66,6 +66,8 @@ struct ColorFilter {
 void make_color_mask(const cv::Mat& hsv, const std::vector<HsvRange>& ranges, cv::Mat& mask);
 
 /// @brief Apply the opening and closing of a ColorFilter to @p mask in place.
+/// @param mask Binary mask modified in place.
+/// @param filter Opening and closing settings.
 /// @param scale Processing scale; the kernel sizes are multiplied by it so that they keep
 ///        their size in original-image pixels.
 void apply_morphology(cv::Mat& mask, const ColorFilter& filter, double scale = 1.0);
