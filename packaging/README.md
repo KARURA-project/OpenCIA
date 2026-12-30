@@ -11,6 +11,8 @@ CMake 3.16 以降、C++17、OpenCV 4.6 以降の共有ライブラリと開発�
 
 ## Cargo and uv / CLI のインストール
 
+For the in-process API, see [Native Rust / Rust API](../bindings/rust/README.md).
+
 Choose one command. Both install the native `opencia_cli` executable.
 Cargo uses Rust to call the C++ entry point on Linux and macOS.
 The wheel links to the local OpenCV installation. Rebuild it on each target

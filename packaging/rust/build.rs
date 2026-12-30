@@ -49,8 +49,22 @@ fn main() {
         .lines()
     {
         let path = PathBuf::from(file);
+        // Link native archives before the Rust toolchain's system libraries.
+        // Late linker arguments can leave glibc symbols unresolved on Linux ARM64.
+        if file.ends_with(".a") {
+            let stem = path.file_stem().unwrap().to_str().unwrap();
+            println!(
+                "cargo:rustc-link-search=native={}",
+                path.parent().unwrap().display()
+            );
+            println!(
+                "cargo:rustc-link-lib=static={}",
+                stem.strip_prefix("lib").unwrap()
+            );
+            continue;
+        }
         println!("cargo:rustc-link-arg={file}");
-        if !file.ends_with(".a") && paths.insert(path.parent().unwrap().to_owned()) {
+        if paths.insert(path.parent().unwrap().to_owned()) {
             println!(
                 "cargo:rustc-link-arg=-Wl,-rpath,{}",
                 path.parent().unwrap().display()
