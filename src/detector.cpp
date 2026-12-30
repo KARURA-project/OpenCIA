@@ -341,7 +341,13 @@ DetectionResult Detector::detect_file(const std::string& path) {
                               : reduction == 4 ? cv::IMREAD_REDUCED_COLOR_4
                               : reduction == 2 ? cv::IMREAD_REDUCED_COLOR_2
                                                : cv::IMREAD_COLOR;
-            const cv::Mat decoded = cv::imdecode(bytes, flags);
+            cv::Mat decoded;
+            try {
+                decoded = cv::imdecode(bytes, flags);
+            } catch (const cv::Exception&) {
+                // Empty and corrupt files can throw; report them like load_image() does.
+                decoded.release();
+            }
             result.timing.decode_ms = decode.elapsed_ms();
             if (decoded.empty()) {
                 result.status = Status::kDecodeFailed;
