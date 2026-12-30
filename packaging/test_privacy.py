@@ -20,6 +20,7 @@ class PrivacyTest(unittest.TestCase):
         for ext, payload in [
             ("zip", b"/Users/example/build/src/color.cpp"),
             ("whl", b"/home/example/source.cpp"),
+            ("whl", b"/private/var/folders/xy/example/T/build/lib"),
             ("zip", r"C:\Users\example\src".encode("utf-16le")),
         ]:
             with self.subTest(ext=ext), tempfile.TemporaryDirectory() as temp:
