@@ -176,7 +176,7 @@ option.
 | `hu <image>` | Print the Hu moments of the largest blob, for matching custom shapes. |
 | `bench <image>` | Show how long each stage takes. |
 | `config <file>` | Write a parameter file to start from. |
-| `capture <file>` | Take a picture (rpicam on a Raspberry Pi, OpenCV elsewhere). |
+| `capture <file>` | Take a picture (rpicam on a Raspberry Pi, OpenCV elsewhere). Set both `--width` and `--height` to positive integers or omit both. |
 | `brightness <image>` | Print the mean brightness, for example to detect daylight. |
 
 Most options can be given on the command line or in a parameter file

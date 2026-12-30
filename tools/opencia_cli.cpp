@@ -69,7 +69,8 @@ Output options:
   --out FILE             tune, pick: write the resulting parameters to FILE.
   --runs N               bench: 1 to 1000000 runs (default 20).
   --reduction N          brightness: JPEG decode reduction 1, 2, 4 or 8 (default 1).
-  --width W --height H   capture: resolution.  --backend auto|rpicam|opencv  --camera N
+  --width W --height H   capture: specify both positive dimensions or omit both.
+                         --backend auto|rpicam|opencv  --camera N
 )";
 
 struct Options {
@@ -490,11 +491,19 @@ int command_capture(const Options& options) {
         std::fprintf(stderr, "error: --backend must be auto, rpicam or opencv\n");
         return kExitUsage;
     }
-    if (options.positional.size() != 1 ||
-        (options.has("--width") && !parse_int(options.value("--width"), capture.width)) ||
-        (options.has("--height") && !parse_int(options.value("--height"), capture.height)) ||
-        (options.has("--camera") && !parse_int(options.value("--camera"), capture.camera_index))) {
+    if (options.positional.size() != 1) {
         std::fprintf(stderr, "error: capture needs one output path\n");
+        return kExitUsage;
+    }
+    if ((options.has("--width") || options.has("--height")) &&
+        (!parse_int(options.value("--width"), capture.width) ||
+         !parse_int(options.value("--height"), capture.height) || capture.width <= 0 ||
+         capture.height <= 0)) {
+        std::fprintf(stderr, "error: specify both --width and --height as positive integers\n");
+        return kExitUsage;
+    }
+    if (options.has("--camera") && !parse_int(options.value("--camera"), capture.camera_index)) {
+        std::fprintf(stderr, "error: --camera needs an integer\n");
         return kExitUsage;
     }
     const opencia::Status status = opencia::capture_still(options.positional[0], capture);

@@ -272,7 +272,8 @@ void test_opencv_camera() {
         CHECK_EQ(cli({"capture", path, "--backend", "opencv", "--width", value, "--height", "240"}),
                  2);
     }
-    for (const auto& size : {cv::Size(640, 0), cv::Size(0, 480), cv::Size(-1, 480), cv::Size(1, -1)}) {
+    for (const auto& size :
+         {cv::Size(640, 0), cv::Size(0, 480), cv::Size(-1, 480), cv::Size(1, -1)}) {
         auto invalid = options;
         invalid.width = size.width;
         invalid.height = size.height;
@@ -291,6 +292,9 @@ void test_opencv_camera() {
 
     CHECK_EQ(cli({"capture", path, "--backend", "opencv", "--camera", "1"}), 0);
     CHECK_EQ(camera.index, 1);
+    CHECK_EQ(cli({"capture", path, "--backend", "opencv", "--width", "320", "--height", "240"}), 0);
+    CHECK_NEAR(camera.properties.at(cv::CAP_PROP_FRAME_WIDTH), 320.0, 0.0);
+    CHECK_NEAR(camera.properties.at(cv::CAP_PROP_FRAME_HEIGHT), 240.0, 0.0);
     CHECK_EQ(opencia::capture_still((g_dir / "missing" / "x.png").string(), options),
              Status::kWriteFailed);
 

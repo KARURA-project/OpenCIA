@@ -50,6 +50,8 @@ enum class CaptureBackend : std::uint8_t {
 };
 
 /// @brief Options of capture_still().
+/// Set both dimensions to zero for the camera default or both to positive pixel counts.
+/// Other pairs return Status::kInvalidParams before opening the camera.
 struct CaptureOptions {
     CaptureBackend backend = CaptureBackend::kAuto;  ///< Camera stack to use.
     int width = 0;          ///< Requested width; 0 keeps the camera default.
