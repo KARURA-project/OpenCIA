@@ -96,8 +96,8 @@ void read_value(const cv::FileNode& parent, const char* key, bool& value, std::s
     const std::string text = node.isString() ? lower(static_cast<std::string>(node)) : "";
     if (text == "true" || text == "false") {
         value = text == "true";
-    } else if (node.isInt()) {
-        value = static_cast<int>(node) != 0;
+    } else if (node.isInt() && (static_cast<int>(node) == 0 || static_cast<int>(node) == 1)) {
+        value = static_cast<int>(node) == 1;
     } else {
         wrong_type(key, "true, false, 1 or 0", error);
     }
