@@ -56,7 +56,9 @@ bool parse_log_level(const std::string& text, LogLevel& level);
 using LogSink = std::function<void(LogLevel level, const std::string& message)>;
 
 /// @brief Replace the global log sink. Passing an empty function restores the default sink,
-/// which writes "[opencia] LEVEL: message" lines to stderr. Thread-safe.
+/// which writes "[opencia] LEVEL: message" lines to stderr. Calls are serialized.
+/// A callback may replace itself or log a nested message on the same thread. Avoid
+/// unconditional recursive logging and waiting for other threads that need the sink.
 void set_log_sink(LogSink sink);
 
 /// @brief Send @p message to the sink when @p level is enabled by @p threshold.
