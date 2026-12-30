@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <iostream>
+#include <memory>
 #include <mutex>
 #include <utility>
 
@@ -10,13 +11,13 @@ namespace opencia {
 
 namespace {
 
-std::mutex& sink_mutex() {
-    static std::mutex mutex;
+std::recursive_mutex& sink_mutex() {
+    static std::recursive_mutex mutex;
     return mutex;
 }
 
-LogSink& sink_storage() {
-    static LogSink sink;
+std::shared_ptr<LogSink>& sink_storage() {
+    static std::shared_ptr<LogSink> sink;
     return sink;
 }
 
@@ -91,17 +92,20 @@ bool parse_log_level(const std::string& text, LogLevel& level) {
 }
 
 void set_log_sink(LogSink sink) {
-    const std::lock_guard<std::mutex> lock(sink_mutex());
-    sink_storage() = std::move(sink);
+    auto next = sink ? std::make_shared<LogSink>(std::move(sink)) : nullptr;
+    const std::lock_guard<std::recursive_mutex> lock(sink_mutex());
+    sink_storage().swap(next);
 }
 
 void log(LogLevel threshold, LogLevel level, const std::string& message) {
     if (level == LogLevel::kOff || level > threshold) {
         return;
     }
-    const std::lock_guard<std::mutex> lock(sink_mutex());
-    if (sink_storage()) {
-        sink_storage()(level, message);
+    const std::lock_guard<std::recursive_mutex> lock(sink_mutex());
+    // Serialize calls as before, but allow the current thread to log or replace the sink.
+    // Retain the same callable (including mutable state) until this invocation returns.
+    if (const auto sink = sink_storage()) {
+        (*sink)(level, message);
         return;
     }
     std::string name = to_string(level);
