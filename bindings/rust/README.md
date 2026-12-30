@@ -32,3 +32,9 @@ libraries are on the runtime loader path.
 
 パスは実行時の作業ディレクトリを基準に UTF-8 で指定します。`None` は既定設定を使います。
 検出対象がない場合は空のベクトルを返します。画像や設定を読み込めない場合はエラーを返します。
+
+For example, when using an OpenCV build directory on macOS, set
+`OpenCV_DIR` to the build directory and `DYLD_LIBRARY_PATH` to its `lib`
+directory when running a downstream executable. On Linux the corresponding
+variable is `LD_LIBRARY_PATH`. These environment settings are unnecessary
+when the loader can already find OpenCV.

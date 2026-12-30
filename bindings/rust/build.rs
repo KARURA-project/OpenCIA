@@ -49,12 +49,17 @@ fn main() {
         .unwrap()
         .success());
     println!("cargo:rustc-link-search=native={}", out.display());
+    let mut paths = std::collections::BTreeSet::new();
     for line in fs::read_to_string(build.join("links-Release.txt"))
         .unwrap()
         .lines()
     {
         if line.starts_with('/') {
-            println!("cargo:rustc-link-search=native={line}");
+            if paths.insert(line.to_owned()) {
+                println!("cargo:rustc-link-search=native={line}");
+                // Make this crate's own test binaries work with a private OpenCV prefix.
+                println!("cargo:rustc-link-arg=-Wl,-rpath,{line}");
+            }
         } else {
             println!("cargo:rustc-link-lib={line}");
         }
