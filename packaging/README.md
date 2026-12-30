@@ -165,10 +165,19 @@ packaging/docker-check.sh linux/amd64 ubuntu:24.04
 packaging/docker-check.sh linux/arm64 ubuntu:24.04
 packaging/docker-check.sh linux/arm64 debian:bookworm
 python3 packaging/check.py
+python3 packaging/test_privacy.py
 python3 packaging/preflight.py out/noble out/ubuntu-24.04-*/opencia_*.deb
 python3 packaging/preflight.py out/bookworm out/debian-bookworm-*/opencia_*.deb
 (cd out/noble && shasum -a 256 -c SHA256SUMS)
 ```
+
+Preflight checks ZIP and wheel contents for common home directory paths.
+Build in a neutral directory such as /build, including dependencies like OpenCV.
+Inspect other package formats separately.
+
+ZIP と wheel にホームディレクトリのパスが残っていると検査で停止します。
+OpenCV などの依存ライブラリも /build などの個人名を含まない場所でビルドしてください。
+ほかの形式は別途確認してください。
 
 Use a new output directory each time. Pass a reviewed Windows ZIP as another
 input for the WinGet manifest. The script records the commit, stages the source
