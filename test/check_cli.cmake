@@ -20,3 +20,18 @@ execute_process(COMMAND "${CLI}" bench "${IMAGE}" --runs 1 RESULT_VARIABLE statu
 if(NOT status STREQUAL "0")
   message(FATAL_ERROR "Single-run benchmark failed")
 endif()
+
+# A folder skips the files that openCIA wrote, but not pictures with similar names.
+get_filename_component(folder "${CMAKE_CURRENT_BINARY_DIR}/check_cli_folder" ABSOLUTE)
+file(REMOVE_RECURSE "${folder}")
+foreach(name IN ITEMS birthday_candle.jpg face_mask.jpg a_cand.jpg
+        a_opencia.jpg a_mask.png a_cand12_low_score.png)
+  configure_file("${IMAGE}" "${folder}/${name}" COPYONLY)
+endforeach()
+execute_process(COMMAND "${CLI}" detect "${folder}" RESULT_VARIABLE status OUTPUT_VARIABLE out)
+string(REGEX MATCHALL "[a-z0-9_]+[.](jpg|png):" names "${out}")
+if(NOT status STREQUAL "0" OR
+   NOT names STREQUAL "a_cand.jpg:;birthday_candle.jpg:;face_mask.jpg:")
+  message(FATAL_ERROR "Folder scan returned ${status}: ${names}\n${out}")
+endif()
+file(REMOVE_RECURSE "${folder}")
