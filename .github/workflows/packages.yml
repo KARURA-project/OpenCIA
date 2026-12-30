@@ -142,7 +142,6 @@ jobs:
           export PATH="$RUNNER_TEMP:$PATH"
           src="$RUNNER_TEMP/inputs"
           dest="$RUNNER_TEMP/release"
-          git archive --format=zip --prefix="opencia-$VERSION/" -o "$src/opencia-$VERSION-source.zip" HEAD
           for arch in arm64 amd64; do
             file="$src/opencia_${VERSION}_$arch.deb"
             test "$(dpkg-deb -f "$file" Architecture)" = "$arch"
