@@ -13,6 +13,7 @@ env:
 
 jobs:
   windows:
+    if: github.ref_type == 'tag'
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -80,7 +81,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y libopencv-dev dpkg-dev file
       - name: Build and test the Debian package
         run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOPENCIA_DEB=ON -DCMAKE_INSTALL_PREFIX=/usr
+          cmake -S . -B build -DCMAKE_CXX_FLAGS="-ffile-prefix-map=$PWD=/src" -DCMAKE_BUILD_TYPE=Release -DOPENCIA_DEB=ON -DCMAKE_INSTALL_PREFIX=/usr
           cmake --build build -j4
           ctest --test-dir build --output-on-failure
           (cd build && cpack -G DEB)
