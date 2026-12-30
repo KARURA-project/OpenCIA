@@ -264,6 +264,23 @@ void test_opencv_camera() {
     options.height = 480;
     options.warmup_frames = 3;
     const std::string path = (g_dir / "capture.png").string();
+    // Incomplete or invalid sizes must never open a camera or write a default-size frame.
+    for (const auto& flag : {"--width", "--height"}) {
+        CHECK_EQ(cli({"capture", path, "--backend", "opencv", flag, "320"}), 2);
+    }
+    for (const auto& value : {"0", "-1"}) {
+        CHECK_EQ(cli({"capture", path, "--backend", "opencv", "--width", value, "--height", "240"}),
+                 2);
+    }
+    for (const auto& size :
+         {cv::Size(640, 0), cv::Size(0, 480), cv::Size(-1, 480), cv::Size(1, -1)}) {
+        auto invalid = options;
+        invalid.width = size.width;
+        invalid.height = size.height;
+        CHECK_EQ(opencia::capture_still(path, invalid), Status::kInvalidParams);
+    }
+    CHECK_EQ(camera.index, -1);
+    CHECK(!std::filesystem::exists(path));
     CHECK_EQ(opencia::capture_still(path, options), Status::kOk);
     CHECK_EQ(camera.index, 2);
     CHECK_EQ(camera.reads, 4);
@@ -275,6 +292,9 @@ void test_opencv_camera() {
 
     CHECK_EQ(cli({"capture", path, "--backend", "opencv", "--camera", "1"}), 0);
     CHECK_EQ(camera.index, 1);
+    CHECK_EQ(cli({"capture", path, "--backend", "opencv", "--width", "320", "--height", "240"}), 0);
+    CHECK_NEAR(camera.properties.at(cv::CAP_PROP_FRAME_WIDTH), 320.0, 0.0);
+    CHECK_NEAR(camera.properties.at(cv::CAP_PROP_FRAME_HEIGHT), 240.0, 0.0);
     CHECK_EQ(opencia::capture_still((g_dir / "missing" / "x.png").string(), options),
              Status::kWriteFailed);
 

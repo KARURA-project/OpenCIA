@@ -307,6 +307,9 @@ Status save_image(const std::string& path, const cv::Mat& image) {
 }
 
 Status capture_still(const std::string& path, const CaptureOptions& options) {
+    if (options.width < 0 || options.height < 0 || (options.width == 0) != (options.height == 0)) {
+        return Status::kInvalidParams;
+    }
 #ifndef _WIN32
     if (options.backend != CaptureBackend::kOpenCv) {
         const std::string executable =
