@@ -105,3 +105,24 @@ winget validate --manifest out/manifests/k/KARURA/OpenCIA/1.0.0
   名前の空き状況、権利表示、対象環境、ハッシュ、実際の配布先を確認してください。
 - Test on target hardware. The synthetic samples do not cover all camera and lighting conditions.
   実機のカメラと現場の照明条件でも検証してください。
+
+## vcpkg overlay / C++ ライブラリ
+
+From a checkout, point `VCPKG_ROOT` at a bootstrapped vcpkg installation.
+The overlay builds the static core with OpenCV 4, JPEG and PNG. GUI, camera
+capture via videoio and CLI tools are disabled. It uses local source, so disable
+binary caching and remove a previously installed opencia port before rebuilding
+after source changes. No public vcpkg registration is required.
+
+`VCPKG_ROOT` に vcpkg のインストール先を指定し、リポジトリ直下で実行します。
+GUI と videoio、CLI を含まない静的ライブラリを作成します。ソースを変更した場合は
+以前インストールした opencia を削除し、バイナリキャッシュを無効にして再ビルドしてください。
+
+```sh
+"$VCPKG_ROOT/vcpkg" install 'opencv4[core,jpeg,png]' opencia --overlay-ports="$PWD/packaging/vcpkg" --no-binarycaching
+cmake -S test/consumer -B build-vcpkg \
+  -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
+cmake --build build-vcpkg --config Release
+```
+
+Use `find_package(opencia CONFIG REQUIRED)` and link `opencia::opencia`.

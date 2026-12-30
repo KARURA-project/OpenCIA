@@ -1,0 +1,26 @@
+{
+  "name": "opencia",
+  "version-semver": "1.0.0",
+  "description": "Color and shape detection with OpenCV",
+  "homepage": "https://github.com/KARURA-project/OpenCIA",
+  "license": "MIT",
+  "supports": "!uwp",
+  "dependencies": [
+    {
+      "name": "opencv4",
+      "default-features": false,
+      "features": [
+        "jpeg",
+        "png"
+      ]
+    },
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    },
+    {
+      "name": "vcpkg-cmake-config",
+      "host": true
+    }
+  ]
+}
