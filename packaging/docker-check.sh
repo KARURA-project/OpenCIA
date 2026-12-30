@@ -6,8 +6,7 @@ platform=${1:-linux/arm64}
 image=${2:-ubuntu:24.04}
 case "$platform" in linux/amd64|linux/arm64) ;; *) exit 2 ;; esac
 case "$image" in ubuntu:24.04|debian:bookworm) ;; *) exit 2 ;; esac
-output="$PWD/out/$image-${platform#linux/}"
-output=$(printf '%s' "$output" | tr : -)
+output="$PWD/out/${image%:*}-${image#*:}-${platform#linux/}"
 mkdir -p "$output"
 git archive HEAD >"$output/source.tar"
 docker run --rm --platform "$platform" -v "$output:/artifacts" "$image" sh -ec '

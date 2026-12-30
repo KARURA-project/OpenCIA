@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -28,9 +29,10 @@ def stage(output, inputs):
     (output / "REVISION").write_text(revision + "\n")
     artifacts = [source]
     for item in inputs:
-        if not item.is_file() or not item.name.startswith(("opencia-", "opencia_")):
+        pattern = rf"opencia(?:[-_]cli)?[-_]{re.escape(VERSION)}(?:[-_][a-zA-Z0-9_.-]+)?\.(?:deb|zip|crate|whl|tar\.gz)"
+        if not item.is_file() or not re.fullmatch(pattern, item.name):
             raise SystemExit(f"Expected an openCIA artifact: {item}")
-        if VERSION not in item.name or (output / item.name).exists():
+        if (output / item.name).exists():
             raise SystemExit(f"Check version or duplicate filename: {item}")
         copied = Path(shutil.copyfile(item, output / item.name))
         if item.name.endswith("-windows-x64.zip"):
