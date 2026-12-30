@@ -52,7 +52,11 @@ def stage(output, inputs):
     git("archive", "--prefix", base + "/", "-o", str(source), revision)
     generate("brew", source, output, False)
     (output / "REVISION").write_text(revision + "\n")
-    artifacts = [source]
+    # Create both formats from the same reviewed revision. The source includes
+    # synthetic private-path test cases, so keep it distinct from input binaries.
+    source_zip = output / (base + "-source.zip")
+    git("archive", "--format=zip", "--prefix", base + "/", "-o", str(source_zip), revision)
+    artifacts = [source, source_zip]
     for item in inputs:
         pattern = rf"opencia(?:[-_]cli)?[-_]{re.escape(VERSION)}(?:[-_][a-zA-Z0-9_.-]+)?\.(?:deb|zip|crate|whl|tar\.gz)"
         if not item.is_file() or not re.fullmatch(pattern, item.name):
