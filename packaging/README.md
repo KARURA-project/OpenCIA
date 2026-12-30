@@ -26,6 +26,8 @@ uv tool install .
 opencia_cli version
 ```
 
+For Python imports, see [Python API / Python からの検出](../bindings/python/README.md).
+
 To build archives locally, use `cargo package --locked` and `uv build`.
 配布用ファイルの作成には `cargo package --locked` と `uv build` を使います。
 
