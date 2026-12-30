@@ -1,0 +1,93 @@
+name: Release packages
+
+on:
+  push:
+    tags: ['v*']
+    branches: [build/release-assets]
+
+permissions:
+  contents: read
+
+env:
+  SOURCE: ${{ github.ref_type == 'tag' && github.sha || '8def57cc64224c8f5cac7fcb396e43cba1bdd3da' }}
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - name: Extract verified OpenCV binaries
+        run: |
+          $url = "https://github.com/opencv/opencv/releases/download/5.1.0/opencv-5.1.0-windows.exe"
+          Invoke-WebRequest $url -OutFile cv.exe
+          if ((Get-FileHash cv.exe).Hash -ne "7f3365154dcc3543eb75855e9dd1e144e94c7f666be16ed2e563faa5d93b0b7b") {
+            throw "OpenCV archive checksum mismatch"
+          }
+          7z x cv.exe -o"$env:RUNNER_TEMP/cv" -y | Out-Null
+          $dll = Get-ChildItem "$env:RUNNER_TEMP/cv" -Recurse -Filter "opencv_world*.dll" |
+            Where-Object { $_.Name -match '^opencv_world[0-9]+[.]dll$' } | Select-Object -First 1
+          if (!$dll) { throw "OpenCV runtime missing" }
+          $dll.DirectoryName >> $env:GITHUB_PATH
+          "OpenCV_DIR=$($dll.Directory.Parent.FullName)/lib" >> $env:GITHUB_ENV
+      - name: Build and test
+        run: |
+          cmake -S . -B build -A x64
+          cmake --build build --config Release --parallel 4
+          ctest --test-dir build -C Release --output-on-failure
+      - name: Stage the portable CLI and upstream notices
+        shell: pwsh
+        run: |
+          $cv = "$env:RUNNER_TEMP/cv/opencv"
+          $dll = Get-ChildItem "$cv/build" -Recurse -Filter "opencv_world510.dll" | Select-Object -First 1
+          $licenses = New-Item -Type Directory "$env:RUNNER_TEMP/notices"
+          $third = New-Item -Type Directory "$licenses/third-party"
+          Copy-Item "$cv/sources/LICENSE" "$licenses/OpenCV-LICENSE"
+          if (Test-Path "$cv/sources/NOTICE") { Copy-Item "$cv/sources/NOTICE" $licenses }
+          Get-ChildItem "$cv/sources" -Recurse -File |
+            Where-Object { $_.Name -match '^(LICENSE|LICENCE|COPYING|NOTICE|COPYRIGHT|OFL|AUTHORS|README.ijg)' } |
+            ForEach-Object {
+              $name = $_.FullName.Substring($cv.Length + 1) -replace '[\\/]', '_'
+              Copy-Item -LiteralPath $_.FullName -Destination "$third/$name"
+            }
+          Get-ChildItem "$cv/build" -Recurse -Directory -Filter 'licenses' |
+            ForEach-Object { Copy-Item "$($_.FullName)/*" $third -Recurse -Force }
+          ./packaging/windows/package.ps1 -Executable build/Release/opencia_cli.exe -OpenCvDll $dll.FullName -Licenses $licenses
+          $zip = (Get-ChildItem out/*.zip).FullName
+          python packaging/manifests.py winget $zip
+          if ($LASTEXITCODE) { throw "Manifest failed" }
+          Expand-Archive $zip "$env:RUNNER_TEMP/unpacked"
+          $env:Path = "$env:SystemRoot/System32;$env:SystemRoot"
+          & "$env:RUNNER_TEMP/unpacked/opencia_cli.exe" detect samples/red_markers.jpg --config config/red_ellipses.yaml --json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-x64
+          path: out/
+          if-no-files-found: error
+
+  ubuntu:
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y libopencv-dev dpkg-dev file
+      - name: Build and test the Debian package
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOPENCIA_DEB=ON -DCMAKE_INSTALL_PREFIX=/usr
+          cmake --build build -j4
+          ctest --test-dir build --output-on-failure
+          (cd build && cpack -G DEB)
+          sudo apt-get install -y ./build/opencia_*.deb
+          opencia_cli detect samples/red_markers.jpg --config config/red_ellipses.yaml
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ matrix.runner }}
+          path: build/*.deb
+          if-no-files-found: error
