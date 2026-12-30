@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <functional>
 #include <iostream>
+#include <limits>
 #include <opencv2/imgcodecs.hpp>
 #include <opencv2/imgproc.hpp>
 #include <string>
@@ -134,6 +135,17 @@ void test_suggest_hsv_range() {
         opencia::suggest_hsv_range({{0, 0, 0}, {90, 255, 255}}, 50, 0);
     CHECK(everything.h_min == 0 && everything.h_max == 179);
     CHECK(opencia::suggest_hsv_range({}).h_max == 179);
+
+    const int small = std::numeric_limits<int>::min();
+    const int large = std::numeric_limits<int>::max();
+    const auto exact = opencia::suggest_hsv_range({{32, 80, 140}}, small, small);
+    CHECK(exact.h_min == 32 && exact.h_max == 32);
+    CHECK(exact.s_min == 80 && exact.s_max == 80);
+    CHECK(exact.v_min == 140 && exact.v_max == 140);
+    const auto full = opencia::suggest_hsv_range({{32, 80, 140}}, large, large);
+    CHECK(full.h_min == 0 && full.h_max == 179);
+    CHECK(full.s_min == 0 && full.s_max == 255);
+    CHECK(full.v_min == 0 && full.v_max == 255);
 }
 
 void test_mean_brightness() {
