@@ -50,8 +50,16 @@ int main(int argc, char** argv) {
         opencia::DrawOptions options;
         options.draw_rejected = true;
         const std::string output = image_path + ".annotated.jpg";
-        opencia::save_image(output, opencia::annotate(loaded.image, result, options));
+        const auto status =
+            opencia::save_image(output, opencia::annotate(loaded.image, result, options));
+        if (status != opencia::Status::kOk) {
+            std::cerr << "cannot save " << output << ": " << opencia::to_string(status) << "\n";
+            return 1;
+        }
         std::cout << "saved " << output << "\n";
+    } else {
+        std::cerr << "cannot reload " << image_path << " for annotation\n";
+        return 1;
     }
     return 0;
 }
