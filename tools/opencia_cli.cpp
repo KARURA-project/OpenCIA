@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <exception>
 #include <filesystem>
 #include <iostream>
 #include <limits>
@@ -114,7 +115,7 @@ bool accepts_option(const std::string& command, const std::string& key) {
            std::find(detector.begin(), detector.end(), key) != detector.end();
 }
 
-bool parse_arguments(int argc, char** argv, Options& options, std::string& error) {
+bool parse_arguments(int argc, const char* const* argv, Options& options, std::string& error) {
     for (int i = 2; i < argc; ++i) {
         const std::string argument = argv[i];
         if (argument.rfind("--", 0) != 0) {
@@ -604,7 +605,7 @@ int command_version() {
 
 }  // namespace
 
-int main(int argc, char** argv) {
+static int run_cli(int argc, const char* const* argv) {
     if (argc < 2) {
         std::fputs(kUsage, stderr);
         return kExitUsage;
@@ -655,4 +656,19 @@ int main(int argc, char** argv) {
     }
     std::fprintf(stderr, "error: unknown command '%s'\n\n%s", command.c_str(), kUsage);
     return kExitUsage;
+}
+
+#ifdef OPENCIA_CARGO
+extern "C" int opencia_main(int argc, const char* const* argv) noexcept {
+#else
+int main(int argc, char** argv) {
+#endif
+    try {
+        return run_cli(argc, argv);
+    } catch (const std::exception& error) {
+        std::fprintf(stderr, "error: %s\n", error.what());
+    } catch (...) {
+        std::fputs("error: unexpected failure\n", stderr);
+    }
+    return kExitFailure;
 }

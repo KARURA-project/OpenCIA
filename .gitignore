@@ -18,3 +18,8 @@ compile_commands.json
 *_cand*_*.png
 *.annotated.jpg
 opencia_frame.jpg
+/dist/
+/target/
+__pycache__/
+*.pyc
+/apt-local/

@@ -1,6 +1,6 @@
 // Generates the pictures in samples/. They are synthetic but photo-like (textured ground,
-// uneven light, shading, soft edges, clutter, JPEG compression), so they can be shared
-// without licence questions and regenerated at any time.
+// uneven light, shading, soft edges, clutter, JPEG compression), using only OpenCV
+// drawing operations and a seeded random number generator.
 //
 //   opencia_make_samples <output folder>
 #include <cmath>
@@ -169,7 +169,10 @@ cv::Mat red_markers(cv::RNG& rng) {
     paint(image, polygon_mask(size, {{600, 380}, {720, 372}, {724, 430}, {604, 438}}),
           cv::Scalar(40, 40, 190), 0.3);
     for (int i = 0; i < 160; ++i) {
-        const cv::Point2d p(rng.uniform(0, size.width), rng.uniform(0, size.height));
+        // Fix the RNG order across compilers. Function arguments have no fixed order.
+        const int y = rng.uniform(0, size.height);
+        const int x = rng.uniform(0, size.width);
+        const cv::Point2d p(x, y);
         paint(image, ellipse_mask(size, p, {rng.uniform(1.0, 3.5), rng.uniform(1.0, 3.0)}, 0),
               cv::Scalar(45, 40, 200), 0.0);
     }

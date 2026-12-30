@@ -2,7 +2,7 @@
 # One orange traffic cone standing upright.
 # Load with: opencia_cli detect photo.jpg --config config/orange_cone.yaml
 # Keys that are left out keep their defaults; area values are original-image pixels.
-processing_scale: 0.5     # Cones are large; half resolution is about 4x faster.
+processing_scale: 0.5     # Cones are large; half scale processes a quarter of the pixels.
 min_area_px: 400
 large_area_px: 200000     # A close cone is cut by the image border: accept it by size.
 max_candidates: 10

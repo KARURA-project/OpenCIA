@@ -1,0 +1,25 @@
+class Opencia < Formula
+  desc "Detect objects by color and shape using OpenCV"
+  homepage "https://github.com/KARURA-project/OpenCIA"
+  url "@URL@"
+  version "@VERSION@"
+  sha256 "@SHA256@"
+  license "MIT"
+
+  depends_on "cmake" => :build
+  depends_on "opencv"
+
+  def install
+    system "cmake", "-S", ".", "-B", "build", *std_cmake_args,
+                    "-DOPENCIA_BUILD_TESTS=OFF", "-DOPENCIA_BUILD_EXAMPLES=OFF",
+                    "-DBUILD_SHARED_LIBS=OFF"
+    system "cmake", "--build", "build"
+    system "cmake", "--install", "build"
+    pkgshare.install "samples/red_markers.jpg"
+  end
+
+  test do
+    assert_match "openCIA #{version}", shell_output("#{bin}/opencia_cli version")
+    assert_match '"accepted":true', shell_output("#{bin}/opencia_cli detect #{pkgshare}/red_markers.jpg --json")
+  end
+end

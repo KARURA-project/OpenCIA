@@ -15,13 +15,24 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install dependencies
-        run: sudo apt-get update && sudo apt-get install -y cmake g++ libopencv-dev clang-format
+        run: sudo apt-get update && sudo apt-get install -y cmake g++ libopencv-dev clang-format dpkg-dev file
       - name: Check formatting
         run: clang-format --dry-run --Werror include/opencia/*.hpp src/*.cpp src/*.hpp tools/*.cpp test/*.cpp examples/*.cpp
       - name: Build
         run: cmake -S . -B build && cmake --build build -j4
       - name: Test
         run: ctest --test-dir build --output-on-failure
+      - name: Check local packaging
+        run: |
+          python3 packaging/check.py
+          cmake -S . -B build -DOPENCIA_DEB=ON -DCMAKE_INSTALL_PREFIX=/usr
+          cmake --build build --target package -j4
+          dpkg-deb --info build/opencia_*.deb
+          cargo install --locked --path . --root "$RUNNER_TEMP/cargo-cli"
+          "$RUNNER_TEMP/cargo-cli/bin/opencia_cli" version
+          python3 -m venv "$RUNNER_TEMP/cli-venv"
+          "$RUNNER_TEMP/cli-venv/bin/pip" install .
+          "$RUNNER_TEMP/cli-venv/bin/opencia_cli" version
       - name: Use as a subdirectory
         run: |
           cmake -S test/consumer -B subproject -DOPENCIA_DIR="$PWD"

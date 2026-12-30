@@ -19,6 +19,8 @@ Designed for small robots and CanSats, it also runs on a Raspberry Pi Zero 2 W.
 
 [Contributing](CONTRIBUTING.md) · [Report a vulnerability](SECURITY.md) · [Changelog](CHANGELOG.md)
 
+[Build packages locally](packaging/README.md) · [Third-party licenses](THIRD_PARTY.md)
+
 - C++17, OpenCV 4.6.0 or newer (OpenCV 5.x included)
 - CI targets Linux, macOS and Windows. You can build with colcon without ROS.
 - Built-in shapes: circle, ellipse, triangle, rectangle, convex polygon with

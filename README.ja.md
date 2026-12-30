@@ -17,6 +17,8 @@ OpenCV で HSV の範囲に合う画素を抽出し、連結成分ごとに幾�
 
 [開発に参加する](CONTRIBUTING.md) · [脆弱性の報告](SECURITY.md) · [変更履歴](CHANGELOG.md)
 
+[ローカルでのパッケージ作成](packaging/README.md) · [依存ライブラリのライセンス](THIRD_PARTY.md)
+
 - C++17、OpenCV 4.6.0 以降（OpenCV 5.x を含む）
 - CI で Linux、macOS、Windows を検証します。ROS には依存しませんが、colcon でビルドできます
 - 標準で扱える形: 円、楕円、三角形、長方形、頂点数を指定した凸多角形、立った三角コーン。そのほかの

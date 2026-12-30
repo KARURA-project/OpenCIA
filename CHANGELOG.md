@@ -6,6 +6,8 @@ This is the first release planned for the rewritten C++17 library.
 Projects using the legacy `openCIA::DetectObject` API can follow the
 [migration guide](docs/guide.md#migrating-from-the-original-opencia).
 
+- Add local packaging for APT, Homebrew, WinGet, Cargo and uv.
+- Make sample generation independent of C++ argument evaluation order.
 - Detect circles, ellipses, triangles, rectangles, convex polygons and traffic cones.
   Match custom shapes using Hu moments from a reference image.
 - Inspect shape scores and rejection reasons in the API or CLI. Save annotated
