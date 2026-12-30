@@ -542,9 +542,14 @@ void test_file_input_and_reduced_jpeg() {
     CHECK(opencia::detect_file(directory, params).status == opencia::Status::kFileNotFound);
     CHECK(opencia::load_image(directory, loaded) == opencia::Status::kFileNotFound);
     CHECK(opencia::load_params(directory, params) == opencia::Status::kFileNotFound);
-    if (std::filesystem::exists("/dev/full")) {  // Linux: every write fails with ENOSPC.
+    CHECK(opencia::save_params(directory, params) == opencia::Status::kWriteFailed);
+#ifdef __linux__
+    // Writes to this device fail with ENOSPC even if opening it succeeds.
+    std::error_code ec;
+    if (std::filesystem::is_character_file("/dev/full", ec)) {
         CHECK(opencia::save_params("/dev/full", params) == opencia::Status::kWriteFailed);
     }
+#endif
 }
 
 void test_invalid_input() {
