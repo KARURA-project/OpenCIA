@@ -95,6 +95,21 @@ python packaging/manifests.py winget out/opencia-1.0.0-windows-x64.zip
 winget validate --manifest out/manifests/k/KARURA/OpenCIA/1.0.0
 ```
 
+### LLVM-MinGW x64
+
+For the cross-built CLI, put the tested executable, `libopencv_world510.dll`,
+`libc++.dll`, `libunwind.dll` and `libwinpthread-1.dll` together. Inspect the PE
+imports for additional dependencies. Add the matching `LLVM-LICENSE` and
+`winpthreads-COPYING` to the third-party notices. The following command verifies
+the PE architecture and stages a ZIP and a manifest without an MSVC dependency.
+
+LLVM-MinGW 版は実行ファイルと上記 DLL を同じ場所に置き、依存 DLL と権利表示を確認してください。
+Wine でのテスト後、Windows 上でも ZIP を展開し、CLI の起動と WinGet の検証を行います。
+
+```sh
+python3 packaging/windows/mingw.py path/to/binaries path/to/notices out/windows
+```
+
 ## Install from a checkout / ソースからのインストール
 
 On Ubuntu 24.04 or Debian 12 install `cmake g++ libopencv-dev` with APT.
