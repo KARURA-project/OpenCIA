@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Ubuntu 24.04 (OpenCV 4.6)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y cmake g++ libopencv-dev clang-format dpkg-dev file
+      - name: Check formatting
+        run: clang-format --dry-run --Werror include/opencia/*.hpp src/*.cpp src/*.hpp tools/*.cpp test/*.cpp examples/*.cpp
+      - name: Build
+        run: cmake -S . -B build && cmake --build build -j4
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+      - name: Check local packaging
+        run: |
+          python3 packaging/check.py
+          cmake -S . -B build -DOPENCIA_DEB=ON -DCMAKE_INSTALL_PREFIX=/usr
+          cmake --build build --target package -j4
+          dpkg-deb --info build/opencia_*.deb
+          cargo install --locked --path . --root "$RUNNER_TEMP/cargo-cli"
+          "$RUNNER_TEMP/cargo-cli/bin/opencia_cli" version
+          python3 -m venv "$RUNNER_TEMP/cli-venv"
+          "$RUNNER_TEMP/cli-venv/bin/pip" install .
+          "$RUNNER_TEMP/cli-venv/bin/opencia_cli" version
+      - name: Use as a subdirectory
+        run: |
+          cmake -S test/consumer -B subproject -DOPENCIA_DIR="$PWD"
+          cmake --build subproject -j4
+      - name: Check the installed CMake package
+        run: |
+          cmake --install build --prefix "$RUNNER_TEMP/opencia"
+          cmake -S test/consumer -B installed -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/opencia"
+          cmake --build installed -j4
+          installed/consumer samples/red_markers.jpg
+      - name: Test without GUI or videoio under ASan and UBSan
+        run: |
+          cmake -S . -B headless -DOPENCIA_BUILD_GUI=OFF -DOPENCIA_WITH_VIDEOIO=OFF \
+            -DOPENCIA_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer" \
+            -DCMAKE_EXE_LINKER_FLAGS=-no-pie
+          cmake --build headless -j4
+          ctest --test-dir headless --output-on-failure
+
+  macos:
+    name: macOS (Homebrew OpenCV)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install dependencies
+        run: brew install opencv
+      - name: Build
+        run: cmake -S . -B build && cmake --build build -j4
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  windows:
+    name: Windows x64 (OpenCV 5.1.0)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Extract verified OpenCV binaries
+        run: |
+          $url = "https://github.com/opencv/opencv/releases/download/5.1.0/opencv-5.1.0-windows.exe"
+          Invoke-WebRequest $url -OutFile cv.exe
+          if ((Get-FileHash cv.exe).Hash -ne "7f3365154dcc3543eb75855e9dd1e144e94c7f666be16ed2e563faa5d93b0b7b") {
+            throw "OpenCV archive checksum mismatch"
+          }
+          7z x cv.exe -o"$env:RUNNER_TEMP/cv" -y | Out-Null
+          $dll = Get-ChildItem "$env:RUNNER_TEMP/cv" -Recurse -Filter "opencv_world*.dll" |
+            Where-Object { $_.Name -match '^opencv_world[0-9]+[.]dll$' } | Select-Object -First 1
+          if (!$dll) { throw "OpenCV runtime missing" }
+          $dll.DirectoryName >> $env:GITHUB_PATH
+          "OpenCV_DIR=$($dll.Directory.Parent.FullName)/lib" >> $env:GITHUB_ENV
+      - name: Build and test
+        run: |
+          cmake -S . -B build -A x64
+          cmake --build build --config Release --parallel 4
+          ctest --test-dir build -C Release --output-on-failure

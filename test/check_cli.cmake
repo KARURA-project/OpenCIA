@@ -1,0 +1,37 @@
+function(expect_usage)
+  execute_process(COMMAND "${CLI}" ${ARGN} RESULT_VARIABLE status ERROR_VARIABLE err
+                  OUTPUT_QUIET TIMEOUT 5)
+  if(NOT status STREQUAL "2" OR NOT err MATCHES "error:")
+    message(FATAL_ERROR "${ARGN} returned ${status}: ${err}")
+  endif()
+endfunction()
+
+expect_usage(detect "${IMAGE}" --colro green)
+expect_usage(detect "${IMAGE}" --runs 1)
+expect_usage(detect "${IMAGE}" --color --json)
+expect_usage(detect "${IMAGE}" --scale nan)
+foreach(value IN ITEMS inf -inf nan 1e500 1.5 2147483648 -2147483649)
+  expect_usage(detect "${IMAGE}" --max-results ${value})
+endforeach()
+foreach(value IN ITEMS 0 -1 1000001 2147483647)
+  expect_usage(bench "${IMAGE}" --runs ${value})
+endforeach()
+execute_process(COMMAND "${CLI}" bench "${IMAGE}" --runs 1 RESULT_VARIABLE status)
+if(NOT status STREQUAL "0")
+  message(FATAL_ERROR "Single-run benchmark failed")
+endif()
+
+# A folder skips the files that openCIA wrote, but not pictures with similar names.
+get_filename_component(folder "${CMAKE_CURRENT_BINARY_DIR}/check_cli_folder" ABSOLUTE)
+file(REMOVE_RECURSE "${folder}")
+foreach(name IN ITEMS birthday_candle.jpg face_mask.jpg a_cand.jpg
+        a_opencia.jpg a_mask.png a_cand12_low_score.png)
+  configure_file("${IMAGE}" "${folder}/${name}" COPYONLY)
+endforeach()
+execute_process(COMMAND "${CLI}" detect "${folder}" RESULT_VARIABLE status OUTPUT_VARIABLE out)
+string(REGEX MATCHALL "[a-z0-9_]+[.](jpg|png):" names "${out}")
+if(NOT status STREQUAL "0" OR
+   NOT names STREQUAL "a_cand.jpg:;birthday_candle.jpg:;face_mask.jpg:")
+  message(FATAL_ERROR "Folder scan returned ${status}: ${names}\n${out}")
+endif()
+file(REMOVE_RECURSE "${folder}")

@@ -1,0 +1,22 @@
+---
+# Up to four red ellipses (markers), the QUAD_ELLIPSE use case of the original openCIA.
+# Load with: opencia_cli detect photo.jpg --config config/red_ellipses.yaml
+# Keys that are left out keep their defaults; area values are original-image pixels.
+processing_scale: 1.0
+min_area_px: 50
+large_area_px: 200000    # Accept blobs this large without a shape test (0 = off).
+max_candidates: 10
+max_results: 4
+rank_by: score
+color:
+   ranges:
+      - { h_min: 160, h_max: 10, s_min: 80, s_max: 255, v_min: 100, v_max: 255 }
+   open_kernel_px: 0
+   close_kernel_px: 0
+shape:
+   type: ellipse
+   min_score: 0.88        # IoU of blob silhouette and fitted ellipse.
+   max_aspect_ratio: 3.0
+debug:
+   log_level: warn        # info: one line per image; debug: also saves <stem>_opencia.jpg.
+   output_dir: ""

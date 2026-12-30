@@ -1,0 +1,9 @@
+[package]
+name = "opencia"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.75"
+license = "MIT"
+description = "Native Rust interface to the openCIA C++ detector"
+publish = false
+links = "opencia"

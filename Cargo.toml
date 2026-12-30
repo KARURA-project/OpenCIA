@@ -1,0 +1,14 @@
+[package]
+name = "opencia-cli"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.75"
+license = "MIT"
+description = "Color and shape detection CLI using native OpenCV"
+repository = "https://github.com/KARURA-project/OpenCIA"
+build = "packaging/rust/build.rs"
+include = ["/packaging/rust/**", "/CMakeLists.txt", "/include/**", "/src/**", "/tools/opencia_cli.cpp", "/LICENSE", "/README.md"]
+
+[[bin]]
+name = "opencia_cli"
+path = "packaging/rust/main.rs"
