@@ -533,6 +533,18 @@ void test_file_input_and_reduced_jpeg() {
     const std::string text_path = (temp_dir() / "not_an_image.jpg").string();
     CHECK(opencia::internal::write_file(text_path, {'h', 'e', 'l', 'l', 'o'}));
     CHECK(opencia::detect_file(text_path, params).status == opencia::Status::kDecodeFailed);
+
+    const std::string empty_path = (temp_dir() / "empty.jpg").string();
+    CHECK(opencia::internal::write_file(empty_path, {}));
+    CHECK(opencia::detect_file(empty_path, params).status == opencia::Status::kDecodeFailed);
+    // A directory is not a readable file. This used to throw std::bad_alloc on Linux.
+    const std::string directory = temp_dir().string();
+    CHECK(opencia::detect_file(directory, params).status == opencia::Status::kFileNotFound);
+    CHECK(opencia::load_image(directory, loaded) == opencia::Status::kFileNotFound);
+    CHECK(opencia::load_params(directory, params) == opencia::Status::kFileNotFound);
+    if (std::filesystem::exists("/dev/full")) {  // Linux: every write fails with ENOSPC.
+        CHECK(opencia::save_params("/dev/full", params) == opencia::Status::kWriteFailed);
+    }
 }
 
 void test_invalid_input() {

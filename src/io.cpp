@@ -136,6 +136,11 @@ Status capture_with_opencv(const std::string& path, const CaptureOptions& option
 namespace internal {
 
 bool read_file(const std::string& path, std::vector<std::uint8_t>& bytes) {
+    // Linux opens a directory like a file and then reports an absurd size for it.
+    std::error_code error;
+    if (fs::is_directory(utf8_path(path), error)) {
+        return false;
+    }
     std::ifstream stream(utf8_path(path), std::ios::binary | std::ios::ate);
     if (!stream) {
         return false;
@@ -157,6 +162,7 @@ bool write_file(const std::string& path, const std::vector<std::uint8_t>& bytes)
     }
     stream.write(reinterpret_cast<const char*>(bytes.data()),
                  static_cast<std::streamsize>(bytes.size()));
+    stream.close();  // Flushes; a full disk is often noticed only here.
     return static_cast<bool>(stream);
 }
 
