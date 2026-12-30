@@ -38,6 +38,10 @@ DetectorParams run_detection_tuner(const cv::Mat& image, const DetectorParams& p
                                    int max_display_size = 1280);
 
 /// @brief Show an annotated result in a window (YOLO `show=True`).
+/// @param image Input image to annotate.
+/// @param result Detections to display.
+/// @param window_name HighGUI window title.
+/// @param max_display_size Maximum length of the displayed image in pixels.
 /// @param wait_ms Passed to cv::waitKey; 0 waits for a key press.
 /// @return The key code from cv::waitKey.
 int show_detections(const cv::Mat& image, const DetectionResult& result,

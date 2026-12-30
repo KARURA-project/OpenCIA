@@ -21,6 +21,8 @@ struct LoadedImage {
 /// With @p decode_reduction > 1, JPEG files are decoded directly at 1/2, 1/4 or 1/8 size
 /// (libjpeg DCT scaling, several times faster than a full decode); other formats are
 /// decoded fully and then reduced with area averaging.
+/// @param path UTF-8 input file path.
+/// @param out Decoded image and original dimensions.
 /// @param decode_reduction 1, 2, 4 or 8.
 Status load_image(const std::string& path, LoadedImage& out, int decode_reduction = 1);
 
@@ -32,6 +34,8 @@ Status save_image(const std::string& path, const cv::Mat& image);
 ///
 /// Missing keys keep their defaults; for the shape, the defaults are those of
 /// ShapeParams::defaults_for(type).
+/// @param path UTF-8 parameter file path.
+/// @param params Detector settings populated from the file.
 /// @param error Receives a description when the call fails (may be null).
 Status load_params(const std::string& path, DetectorParams& params, std::string* error = nullptr);
 

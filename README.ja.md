@@ -247,3 +247,5 @@ altitude: 2.999 m (median of 4 edges: 3.001 2.998 3.002 2.996)
 
 MIT ライセンスです（[LICENSE](LICENSE)）。サンプル画像は `tools/make_samples.cpp` で生成したもので、
 同じライセンスで使えます。
+
+リポジトリ直下で `doxygen Doxyfile` を実行すると、[C++ API](docs/api.md) のリファレンスを `build-docs/html/index.html` で閲覧できます。

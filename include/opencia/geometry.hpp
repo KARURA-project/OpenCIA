@@ -23,6 +23,7 @@ struct CameraModel {
 
     /// @brief Build a model from the horizontal field of view, with the optical center at
     /// the image center.
+    /// @param projection Camera projection model.
     /// @param image_size Image size in pixels.
     /// @param horizontal_fov_rad Full horizontal field of view in radians.
     static CameraModel from_field_of_view(cv::Size image_size, double horizontal_fov_rad,
