@@ -12,7 +12,11 @@ VERSION = re.search(r'kVersionString = "(\d+\.\d+\.\d+)"',
 BASE = f"https://github.com/KARURA-project/OpenCIA/releases/download/v{VERSION}"
 
 
-def winget(digest):
+def winget(digest, mingw=False):
+    dependency = "" if mingw else """Dependencies:
+  PackageDependencies:
+    - PackageIdentifier: Microsoft.VCRedist.2015+.x64
+"""
     return f"""# yaml-language-server: $schema=https://aka.ms/winget-manifest.singleton.1.10.0.schema.json
 PackageIdentifier: KARURA.OpenCIA
 PackageVersion: "{VERSION}"
@@ -27,10 +31,7 @@ NestedInstallerType: portable
 NestedInstallerFiles:
   - RelativeFilePath: opencia_cli.exe
     PortableCommandAlias: opencia_cli
-Dependencies:
-  PackageDependencies:
-    - PackageIdentifier: Microsoft.VCRedist.2015+.x64
-Installers:
+{dependency}Installers:
   - Architecture: x64
     InstallerUrl: {BASE}/opencia-{VERSION}-windows-x64.zip
     InstallerSha256: "{digest.upper()}"
@@ -63,11 +64,18 @@ def generate(kind, archive, dest, local):
             for item in ("LICENSE", "opencia_cli.exe", "licenses/OpenCV-LICENSE"):
                 if not z.getinfo(item).file_size:
                     raise ValueError(f"Empty {item}")
-            if not any(re.fullmatch(r"opencv_world\d+\.dll", n) for n in names):
+            mingw = any(re.fullmatch(r"libopencv_world\d+\.dll", n) for n in names)
+            if mingw:
+                for runtime in ("libc++.dll", "libunwind.dll", "libwinpthread-1.dll",
+                                "licenses/third-party/LLVM-LICENSE",
+                                "licenses/third-party/winpthreads-COPYING"):
+                    if not z.getinfo(runtime).file_size:
+                        raise ValueError(f"Missing {runtime}")
+            if not any(re.fullmatch(r"(?:lib)?opencv_world\d+\.dll", n) for n in names):
                 raise ValueError("Missing OpenCV runtime")
             if not any(n.startswith("licenses/third-party/") and z.getinfo(n).file_size for n in names):
                 raise ValueError("Missing third-party notices")
-        body = winget(digest)
+        body = winget(digest, mingw)
         target = dest / f"manifests/k/KARURA/OpenCIA/{VERSION}/KARURA.OpenCIA.yaml"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(body, encoding="utf-8")

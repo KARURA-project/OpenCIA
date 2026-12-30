@@ -99,6 +99,104 @@ python packaging/manifests.py winget out/opencia-1.0.0-windows-x64.zip
 winget validate --manifest out/manifests/k/KARURA/OpenCIA/1.0.0
 ```
 
+### LLVM-MinGW x64
+
+For the cross-built CLI, put the tested executable, `libopencv_world510.dll`,
+`libc++.dll`, `libunwind.dll` and `libwinpthread-1.dll` together. Inspect the PE
+imports for additional dependencies. Add the matching `LLVM-LICENSE` and
+`winpthreads-COPYING` to the third-party notices. The following command verifies
+the PE architecture and stages a ZIP and a manifest without an MSVC dependency.
+
+LLVM-MinGW 版は実行ファイルと上記 DLL を同じ場所に置き、依存 DLL と権利表示を確認してください。
+Wine でのテスト後、Windows 上でも ZIP を展開し、CLI の起動と WinGet の検証を行います。
+
+```sh
+python3 packaging/windows/mingw.py path/to/binaries path/to/notices out/windows
+```
+
+## Install from a checkout / ソースからのインストール
+
+On Ubuntu 24.04 or Debian 12 install `cmake g++ libopencv-dev` with APT.
+On macOS run `brew install cmake opencv`. Use a private prefix to keep the
+installation separate from system packages. Set `CMAKE_PREFIX_PATH` to that
+prefix for C++ applications. To uninstall, remove only the dedicated prefix.
+
+Ubuntu 24.04 または Debian 12 では `sudo apt install cmake g++ libopencv-dev`、
+macOS では `brew install cmake opencv` を実行します。次の例では専用ディレクトリに
+インストールします。C++ アプリケーションのビルド時は、そのパスを
+`CMAKE_PREFIX_PATH` に指定します。
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel 4
+ctest --test-dir build --output-on-failure
+cmake --install build --prefix "$HOME/.local/opencia"
+export PATH="$HOME/.local/opencia/bin:$PATH"
+opencia_cli detect samples/red_markers.jpg --config config/red_ellipses.yaml
+```
+
+On Windows x64, install Visual Studio with C++ tools and CMake. Extract the
+official OpenCV Windows package. Adjust the OpenCV directory and add the
+matching x64 DLL directory to PATH before testing.
+
+Windows x64 では Visual Studio の C++ ツールと CMake を用意します。OpenCV を展開して、
+対応する x64 DLL のディレクトリを PATH に追加します。
+
+```powershell
+cmake -S . -B build -A x64 -DOpenCV_DIR=C:/opencv/build
+cmake --build build --config Release --parallel 4
+ctest --test-dir build -C Release --output-on-failure
+cmake --install build --config Release --prefix "$HOME/opencia"
+& "$HOME/opencia/bin/opencia_cli.exe" version
+```
+
+## Distribution checks / 配布物の検証
+
+Use Python 3.11+, Git, Docker and Syft. Run on the commit being reviewed.
+The Docker script builds from tracked files, runs CTest, installs the package
+and compiles a separate CMake consumer. Keep Debian and Ubuntu packages in
+separate repositories, even when their CPU architectures match.
+
+対象コミットで以下を実行します。Docker 内でビルド、テスト、インストール、外部プロジェクト
+からの利用を確認します。同じ CPU 向けでも、Ubuntu と Debian のパッケージは分けてください。
+
+```sh
+packaging/docker-check.sh linux/amd64 ubuntu:24.04
+packaging/docker-check.sh linux/arm64 ubuntu:24.04
+packaging/docker-check.sh linux/arm64 debian:bookworm
+python3 packaging/check.py
+python3 packaging/preflight.py out/noble out/ubuntu-24.04-*/opencia_*.deb
+python3 packaging/preflight.py out/bookworm out/debian-bookworm-*/opencia_*.deb
+(cd out/noble && shasum -a 256 -c SHA256SUMS)
+```
+
+Use a new output directory each time. Pass a reviewed Windows ZIP as another
+input for the WinGet manifest. The script records the commit, stages the source
+archive, generates a formula and CycloneDX inventories, and computes SHA-256
+checksums. It does not sign, upload or register anything. Syft may miss native
+libraries. Review DLLs and associated licenses manually. Rebuild from the
+final commit and verify the exact bytes before publishing.
+
+出力先には新しいディレクトリを指定します。Windows ZIP を加えると WinGet 用の定義も作成します。
+SBOM に検出されないネイティブライブラリは別途確認してください。署名や公開、登録は行いません。
+マージ後のコミットから再ビルドし、配布するファイルのハッシュを再確認してください。
+
+## After registry approval / 公開・登録後の利用例
+
+These commands are prospective. The names and URLs must be verified before use.
+以下は登録後の例です。登録前は上記のローカル手順を使ってください。
+
+| Channel | Install | Remove |
+| --- | --- | --- |
+| APT (configured source) | `sudo apt install opencia` | `sudo apt remove opencia` |
+| Homebrew | `brew install karura-project/tap/opencia` | `brew uninstall opencia` |
+| WinGet | `winget install --exact --id KARURA.OpenCIA` | `winget uninstall --exact --id KARURA.OpenCIA` |
+| Cargo | `cargo install --locked opencia-cli` | `cargo uninstall opencia-cli` |
+| uv | `uv tool install opencia-cli` | `uv tool uninstall opencia-cli` |
+
+Run `opencia_cli version` after installation. Install only one CLI on PATH at a time.
+複数の方法で同じ名前の CLI をインストールした場合は、PATH の優先順位を確認してください。
+
 ## Before publishing / 公開前の確認
 
 - Confirm who owns the legacy implementation, contributor permissions and any
