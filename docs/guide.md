@@ -159,7 +159,7 @@ files in [`config/`](../config/) are commented examples.
 | `shape.min_aspect_ratio`, `max_aspect_ratio` | 1, 3 | Accepted elongation. |
 | `shape.min_angle_deg`, `max_angle_deg` | 10, 170 | Accepted corner angles (triangle, polygon, cone). |
 | `shape.max_tilt_deg` | 25 | Cone only: how far the base may tilt. |
-| `shape.merge_stacked_blobs` | 1 | Cone only: join the bands split by white stripes. |
+| `shape.merge_stacked_blobs` | 1 | `true` / `false` or 1 / 0. Cone only: join the bands split by white stripes. |
 | `shape.max_stack_gap` | 1.0 | Cone only: largest gap between bands, relative to the shorter band. |
 | `shape.polygon_vertices` | 6 | Polygon only: number of corners. |
 | `shape.template_hu_moments` | empty | Template only: seven reference values from `opencia_cli hu`. |

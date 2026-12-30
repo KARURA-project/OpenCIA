@@ -616,6 +616,79 @@ void test_params_round_trip() {
           opencia::Status::kFileNotFound);
 }
 
+void test_params_types() {
+    const std::string path = (temp_dir() / "types.yaml").string();
+    std::string error;
+    const auto load = [&](const std::string& text, DetectorParams& params) {
+        CHECK(opencia::internal::write_file(path,
+                                            std::vector<std::uint8_t>(text.begin(), text.end())));
+        return opencia::load_params(path, params, &error);
+    };
+    // YAML and JSON booleans as well as 0 and 1. "false" used to be read as true.
+    for (const char* text :
+         {"shape:\n  merge_stacked_blobs: false\n", "shape:\n  merge_stacked_blobs: False\n",
+          "shape:\n  merge_stacked_blobs: 0\n", "{\"shape\": {\"merge_stacked_blobs\": false}}"}) {
+        DetectorParams params;
+        CHECK(load(text, params) == opencia::Status::kOk);
+        CHECK(!params.shape.merge_stacked_blobs);
+    }
+    DetectorParams params;
+    params.shape.merge_stacked_blobs = false;
+    CHECK(load("shape:\n  merge_stacked_blobs: true\n", params) == opencia::Status::kOk);
+    CHECK(params.shape.merge_stacked_blobs);
+
+    // Values of the wrong type are errors that name the key, not huge numbers.
+    for (const auto& [key, text] : std::vector<std::pair<std::string, std::string>>{
+             {"max_results", "max_results: many\n"},
+             {"max_results", "max_results: 2.7\n"},
+             {"max_results", "max_results: 1e12\n"},
+             {"max_results", "max_results: [ 1 ]\n"},
+             {"min_area_px", "min_area_px: big\n"},
+             {"rank_by", "rank_by: 5\n"},
+             {"rank_by", "rank_by: [ area ]\n"},
+             {"shape.type", "shape:\n  type: 5\n"},
+             {"merge_stacked_blobs", "shape:\n  merge_stacked_blobs: maybe\n"},
+             {"template_hu_moments", "shape:\n  template_hu_moments: [ 1, 2, 3, a, 5, 6, 7 ]\n"},
+             {"output_dir", "debug:\n  output_dir: [ x ]\n"}}) {
+        DetectorParams unchanged;
+        unchanged.max_results = 42;
+        CHECK(load(text, unchanged) == opencia::Status::kInvalidParams);
+        CHECK(error.find(key) != std::string::npos);
+        CHECK(unchanged.max_results == 42);
+    }
+    CHECK(load("max_results: 3.0\ndebug:\n  log_level: 4\n", params) == opencia::Status::kOk);
+    CHECK(params.max_results == 3);
+    CHECK(params.debug.log_level == opencia::LogLevel::kDebug);
+    // Editors on Windows may put a byte order mark in front of the first key.
+    CHECK(load("\xEF\xBB\xBFmax_results: 6\n", params) == opencia::Status::kOk);
+    CHECK(params.max_results == 6);
+
+    // A colon in a comment must not change the value in front of it.
+    CHECK(load("# First: line\nmax_results: 5  # Note: five\ndebug:\n"
+               "  log_level: debug   # info: one line\n  output_dir: \"a # \\\"b: c\"  # d: e\n",
+               params) == opencia::Status::kOk);
+    CHECK(params.max_results == 5);
+    CHECK(params.debug.log_level == opencia::LogLevel::kDebug);
+    CHECK(params.debug.output_dir == "a # \"b: c");
+    CHECK(load("debug:\n  output_dir: 'x # y'\n", params) == opencia::Status::kOk);
+    CHECK(params.debug.output_dir == "x # y");
+    CHECK(load("debug:\n  output_dir: a#b\n", params) == opencia::Status::kOk);
+    CHECK(params.debug.output_dir == "a#b");
+
+    // Folder names that look like FileStorage syntax. "}" used to crash.
+    for (const char* name : {"types.yaml", "types.json", "types.xml"}) {
+        for (const char* folder : {"}", "]", "{x}", "[x]", "a: b", "plain"}) {
+            const std::string file = (temp_dir() / name).string();
+            DetectorParams saved;
+            saved.debug.output_dir = folder;
+            CHECK(opencia::save_params(file, saved) == opencia::Status::kOk);
+            DetectorParams loaded;
+            CHECK(opencia::load_params(file, loaded) == opencia::Status::kOk);
+            CHECK(loaded.debug.output_dir == folder);
+        }
+    }
+}
+
 void test_geometry() {
     const cv::Size size(1280, 960);
     for (const auto projection :
@@ -749,6 +822,7 @@ int main(int argc, char** argv) {
         {"file_input_and_reduced_jpeg", test_file_input_and_reduced_jpeg},
         {"invalid_input", test_invalid_input},
         {"params_round_trip", test_params_round_trip},
+        {"params_types", test_params_types},
         {"geometry", test_geometry},
         {"draw_and_debug_output", test_draw_and_debug_output},
         {"names", test_names},
