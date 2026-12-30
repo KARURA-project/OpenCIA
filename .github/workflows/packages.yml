@@ -3,22 +3,21 @@ name: Release packages
 on:
   push:
     tags: ['v*']
-    branches: [build/release-assets]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/packages.yml'
+      - 'packaging/**'
 
 permissions:
   contents: read
 
-env:
-  SOURCE: ${{ github.ref_type == 'tag' && github.sha || '8def57cc64224c8f5cac7fcb396e43cba1bdd3da' }}
-
 jobs:
   windows:
-    if: github.ref_type == 'tag'
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ env.SOURCE }}
           persist-credentials: false
       - name: Extract verified OpenCV binaries
         run: |
@@ -43,6 +42,7 @@ jobs:
         run: |
           $cv = "$env:RUNNER_TEMP/cv/opencv"
           $dll = Get-ChildItem "$cv/build" -Recurse -Filter "opencv_world510.dll" | Select-Object -First 1
+          if (!$dll) { throw "Expected the pinned OpenCV 5.1.0 runtime" }
           $licenses = New-Item -Type Directory "$env:RUNNER_TEMP/notices"
           $third = New-Item -Type Directory "$licenses/third-party"
           Copy-Item "$cv/sources/LICENSE" "$licenses/OpenCV-LICENSE"
@@ -62,10 +62,27 @@ jobs:
           Expand-Archive $zip "$env:RUNNER_TEMP/unpacked"
           $env:Path = "$env:SystemRoot/System32;$env:SystemRoot"
           & "$env:RUNNER_TEMP/unpacked/opencia_cli.exe" detect samples/red_markers.jpg --config config/red_ellipses.yaml --json
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - name: Build the WinGet launcher
+        shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          cl /MT /O2 /std:c++17 /EHsc packaging\windows\launcher.cpp /Fe:launcher.exe
+      - name: Verify the WinGet link with a separate working directory
+        run: |
+          $archive = Get-Item out/*-windows-x64.zip
+          Expand-Archive $archive.FullName bundle
+          New-Item -ItemType Directory bundle/bin
+          Move-Item bundle/*.exe,bundle/*.dll bundle/bin
+          Copy-Item launcher.exe bundle/opencia_cli.exe
+          New-Item -ItemType SymbolicLink -Path "$PWD/alias.exe" -Target "$PWD/bundle/opencia_cli.exe"
+          Copy-Item samples/red_markers.jpg 'test file.jpg'
+          $result = ./alias.exe detect 'test file.jpg' --config config/red_ellipses.yaml --json | ConvertFrom-Json
+          if ($result.detections.Count -ne 4) { throw 'Detection failed' }
+          Compress-Archive bundle/* ($archive.FullName.Replace('-windows-x64.zip', '-winget-x64.zip'))
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: windows-x64
-          path: out/
+          path: out/*.zip
           if-no-files-found: error
 
   ubuntu:
@@ -76,7 +93,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ env.SOURCE }}
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y libopencv-dev dpkg-dev file
       - name: Build and test the Debian package
@@ -87,8 +103,64 @@ jobs:
           (cd build && cpack -G DEB)
           sudo apt-get install -y ./build/opencia_*.deb
           opencia_cli detect samples/red_markers.jpg --config config/red_ellipses.yaml
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ${{ matrix.runner }}
           path: build/*.deb
+          if-no-files-found: error
+
+  assemble:
+    needs: [ubuntu, windows]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          path: ${{ runner.temp }}/inputs
+          merge-multiple: true
+      - name: Check versions and build source distributions
+        run: |
+          python3 packaging/check.py
+          python3 packaging/test_privacy.py
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["package"]["version"])')
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "v$version"; fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          sudo apt-get update
+          sudo apt-get install -y libopencv-dev
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install build
+          "$RUNNER_TEMP/venv/bin/python" -m build --sdist --outdir "$RUNNER_TEMP/inputs"
+          cargo package --locked
+          cp target/package/*.crate "$RUNNER_TEMP/inputs/"
+      - name: Assemble verified artifacts and inventories
+        run: |
+          curl -fsSL --retry 3 https://github.com/anchore/syft/releases/download/v1.58.0/syft_1.58.0_linux_amd64.tar.gz -o "$RUNNER_TEMP/syft.tgz"
+          echo "8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8  $RUNNER_TEMP/syft.tgz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/syft.tgz" -C "$RUNNER_TEMP" syft
+          export PATH="$RUNNER_TEMP:$PATH"
+          src="$RUNNER_TEMP/inputs"
+          dest="$RUNNER_TEMP/release"
+          git archive --format=zip --prefix="opencia-$VERSION/" -o "$src/opencia-$VERSION-source.zip" HEAD
+          for arch in arm64 amd64; do
+            file="$src/opencia_${VERSION}_$arch.deb"
+            test "$(dpkg-deb -f "$file" Architecture)" = "$arch"
+            test "$(dpkg-deb -f "$file" Version)" = "$VERSION"
+            dpkg-deb --fsys-tarfile "$file" > "$RUNNER_TEMP/payload.tar"
+            if grep -aiE '/home/|/Users/|/var/folders/' "$RUNNER_TEMP/payload.tar" >/dev/null; then exit 1; fi
+          done
+          python3 packaging/preflight.py "$dest" "$src"/*
+          python3 packaging/winget_community.py "$src/opencia-$VERSION-winget-x64.zip" "$RUNNER_TEMP/winget"
+          cd "$dest"
+          sha256sum -c SHA256SUMS
+          mv Formula/opencia.rb .
+          rm "manifests/k/KARURA/OpenCIA/$VERSION/KARURA.OpenCIA.yaml"
+          (cd "$RUNNER_TEMP/winget" && zip -qr "$dest/opencia-$VERSION-winget.zip" manifests)
+          sha256sum -- *.* REVISION > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release-assets
+          path: ${{ runner.temp }}/release/
           if-no-files-found: error

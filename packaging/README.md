@@ -239,3 +239,26 @@ cmake --build build-vcpkg --config Release
 ```
 
 Use `find_package(opencia CONFIG REQUIRED)` and link `opencia::opencia`.
+
+## Release automation / 配布物の自動生成
+
+The **Release packages** workflow runs on version tags, manual dispatch and
+packaging pull requests. Download the `release-assets` artifact from the run
+for the release tag and run `sha256sum -c SHA256SUMS` after extraction.
+It builds and tests Ubuntu 24.04 AMD64 and ARM64 packages and a Windows x64
+portable ZIP. It also prepares the source archives, Cargo crate, Python sdist,
+Homebrew Formula, WinGet bundle and manifests, checksums and CycloneDX files.
+The WinGet bundle includes a launcher that resolves symbolic links before
+starting the CLI beside its DLL. Only use that bundle for WinGet.
+
+The workflow has read-only repository access. Review the contents and notices,
+validate the WinGet manifest against the published URL, and sign APT metadata
+outside CI. No registry credentials or APT private keys are required by the job.
+
+**Release packages** はバージョンタグの作成時、手動実行時、配布関連の PR で動きます。
+リリースタグの実行結果から `release-assets` を取得し、展開後に
+`sha256sum -c SHA256SUMS` で検証してください。Ubuntu 24.04 の AMD64・ARM64 用 deb、
+Windows x64 用 ZIP、ソース、crate、sdist、Formula、WinGet 用 ZIP とマニフェスト、
+ハッシュと部品表を生成します。WinGet にはリンクを解決する専用ランチャー付き ZIP を使います。
+公開前に内容と権利表示を確認し、配布 URL で WinGet を検証してください。
+APT 署名は CI の外で行います。ワークフローに公開権限や秘密鍵は不要です。
