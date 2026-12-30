@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import subprocess
+import zipfile
 from pathlib import Path
 
 from manifests import generate, ROOT, VERSION
@@ -15,11 +16,35 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
+def check_home_paths(path):
+    """Scan decompressed ZIP and wheel entries, including Windows wide strings."""
+    prefixes = ("/users/", "/home/", "\\users\\")
+    markers = tuple(prefix.encode(codec) for prefix in prefixes
+                    for codec in ("ascii", "utf-16le"))
+    overlap = max(map(len, markers)) - 1
+    with zipfile.ZipFile(path) as archive:
+        for entry in archive.infolist():
+            tail = entry.filename.lower().encode()
+            with archive.open(entry) as stream:
+                while True:
+                    chunk = stream.read(65536)
+                    data = tail + chunk.lower()
+                    if any(marker in data for marker in markers):
+                        raise SystemExit(f"Possible home path in {path.name}. "
+                                         "Rebuild in a neutral directory before staging.")
+                    if not chunk:
+                        break
+                    tail = data[-overlap:]
+
+
 def stage(output, inputs):
     if git("status", "--porcelain", "--untracked-files=normal"):
         raise SystemExit("Commit or set aside local changes before staging a source archive.")
     if not shutil.which("syft"):
         raise SystemExit("Install Syft first.")
+    for item in inputs:
+        if item.suffix in (".zip", ".whl"):
+            check_home_paths(item)
     revision = git("rev-parse", "HEAD")
     output.mkdir(parents=True, exist_ok=False)
     base = f"opencia-{VERSION}"
