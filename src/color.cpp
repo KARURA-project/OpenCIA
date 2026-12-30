@@ -134,6 +134,8 @@ HsvRange suggest_hsv_range(const std::vector<cv::Vec3b>& samples, int hue_margin
     if (samples.empty()) {
         return range;
     }
+    hue_margin = clamp_channel(hue_margin, kHueCount - 1);
+    sv_margin = clamp_channel(sv_margin, 255);
     std::vector<int> hues;
     hues.reserve(samples.size());
     int s_low = 255;

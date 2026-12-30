@@ -76,6 +76,7 @@ void apply_morphology(cv::Mat& mask, const ColorFilter& filter, double scale = 1
 ///
 /// Hue is treated as a circle: the result starts after the largest empty arc between
 /// sample hues, so samples at 178 and 3 give a wrapping range instead of 3..178.
+/// Negative margins are treated as zero. Large margins saturate at the channel limits.
 /// @param samples 8-bit HSV pixels, e.g. collected by clicking on the target.
 /// @param hue_margin Added on both sides of the hue arc (OpenCV hue units).
 /// @param sv_margin Added on both sides of the saturation and value spans.
