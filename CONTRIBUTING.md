@@ -37,7 +37,11 @@ On Linux, install GCC, gcovr 7+ and the usual build dependencies. Run
 and branch details or use the Cobertura report in `build-coverage/coverage.xml`.
 The report covers library sources, public headers and the CLI. It includes
 enabled camera and GUI code even when no device or display is available.
+`opencia_tools_test` runs that code against the scripted `highgui` and `videoio`
+headers in `test/fakes`; the real windows and devices still need a manual check.
 
 Linux で GCC と gcovr 7 以降を用意し、`test/coverage.sh` を実行します。
 `build-coverage/index.html` で行と分岐の実行状況を確認できます。
 カメラと GUI の有効・無効を揃えて比較してください。通常ビルドの設定には影響しません。
+カメラと GUI のコードは、`opencia_tools_test` が `test/fakes` の擬似 `highgui`・`videoio` ヘッダーを使って
+実行します。実際のウィンドウとカメラの動作は、別途手動で確認してください。

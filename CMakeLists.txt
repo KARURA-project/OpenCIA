@@ -142,12 +142,33 @@ if(OPENCIA_BUILD_TESTS)
   target_include_directories(opencia_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
   target_link_libraries(opencia_test PRIVATE opencia)
   add_test(NAME opencia_test COMMAND opencia_test)
+  add_executable(opencia_edge_test test/test_edge_cases.cpp)
+  target_compile_options(opencia_edge_test PRIVATE ${_opencia_warnings})
+  target_include_directories(opencia_edge_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+  target_link_libraries(opencia_edge_test PRIVATE opencia)
+  add_test(NAME opencia_edge_test COMMAND opencia_edge_test)
+  # The real GUI, camera and CLI sources, compiled against the scripted highgui and videoio
+  # headers in test/fakes. Needs neither a display nor a camera, nor those OpenCV modules.
+  add_executable(opencia_tools_test
+    test/test_tools.cpp tools/opencia_cli.cpp src/gui.cpp src/io.cpp)
+  target_compile_definitions(opencia_tools_test PRIVATE
+    OPENCIA_CARGO OPENCIA_HAVE_GUI OPENCIA_HAVE_VIDEOIO)
+  target_compile_options(opencia_tools_test PRIVATE ${_opencia_warnings})
+  target_include_directories(opencia_tools_test BEFORE PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/test/fakes ${CMAKE_CURRENT_SOURCE_DIR}/src)
+  target_link_libraries(opencia_tools_test PRIVATE opencia)
+  add_test(NAME opencia_tools_test COMMAND opencia_tools_test)
   # The sample pictures must keep giving the results that samples/README.md shows.
   if(OPENCIA_BUILD_TOOLS)
     add_test(NAME opencia_cli_validation
       COMMAND ${CMAKE_COMMAND} -DCLI=$<TARGET_FILE:opencia_cli>
         -DIMAGE=${CMAKE_CURRENT_SOURCE_DIR}/samples/red_markers.jpg
         -P ${CMAKE_CURRENT_SOURCE_DIR}/test/check_cli.cmake)
+    add_test(NAME opencia_cli_commands
+      COMMAND ${CMAKE_COMMAND} -DCLI=$<TARGET_FILE:opencia_cli>
+        -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}
+        -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/cli-commands
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/test/check_cli_commands.cmake)
     add_test(NAME opencia_samples
       COMMAND ${CMAKE_COMMAND}
         -DCLI=$<TARGET_FILE:opencia_cli>
