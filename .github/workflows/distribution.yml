@@ -1,0 +1,95 @@
+name: Published packages
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 3 * * 1'
+  pull_request:
+    paths: ['.github/workflows/distribution.yml']
+permissions:
+  contents: read
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {channel: apt, os: ubuntu-24.04}
+          - {channel: apt, os: ubuntu-24.04-arm}
+          - {channel: cargo, os: ubuntu-24.04}
+          - {channel: uv, os: ubuntu-24.04}
+          - {channel: brew, os: macos-latest}
+          - {channel: winget, os: windows-2025}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - name: Resolve the latest stable release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release view -R KARURA-project/OpenCIA --json tagName -q .tagName)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "VERSION=${tag#v}" >> "$GITHUB_ENV"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+      - if: matrix.channel == 'apt'
+        run: |
+          url=https://raw.githubusercontent.com/KARURA-project/opencia-apt/main/noble
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          curl -fsSL "$url/opencia.gpg" -o "$key"
+          test "$(gpg --show-keys --with-colons "$key" | awk -F: '$1=="fpr" {print $10; exit}')" = 771818B28497D45C615ADE917163D56690DA1F76
+          sudo install -Dm644 "$key" /etc/apt/keyrings/opencia.gpg
+          echo "deb [arch=amd64,arm64 signed-by=/etc/apt/keyrings/opencia.gpg] $url ./" | sudo tee /etc/apt/sources.list.d/opencia.list
+          sudo apt-get update
+          sudo apt-get install -y opencia
+      - if: matrix.channel == 'brew'
+        run: |
+          brew tap karura-project/tap
+          if brew help trust >/dev/null 2>&1; then brew trust --formula karura-project/tap/opencia; fi
+          brew install karura-project/tap/opencia
+          brew test karura-project/tap/opencia
+      - if: matrix.channel == 'cargo' || matrix.channel == 'uv'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ libopencv-dev
+      - if: matrix.channel == 'cargo'
+        run: cargo install --locked --git https://github.com/KARURA-project/OpenCIA.git --tag "$TAG" opencia-cli
+      - if: matrix.channel == 'uv'
+        run: |
+          pipx install uv
+          uv tool install "https://github.com/KARURA-project/OpenCIA/releases/download/$TAG/opencia_cli-$VERSION.tar.gz"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - if: matrix.channel != 'winget'
+        shell: bash
+        run: |
+          opencia_cli version | tee version.txt
+          grep -F "$VERSION" version.txt
+          opencia_cli detect samples/red_markers.jpg --config config/red_ellipses.yaml --json | jq -e '.detections | length == 4'
+      - name: Verify and install WinGet on the disposable runner
+        if: matrix.channel == 'winget'
+        shell: powershell
+        run: |
+          $base = 'https://github.com/microsoft/winget-cli/releases/download/v1.30.320'
+          $ProgressPreference = 'SilentlyContinue'
+          Invoke-WebRequest "$base/DesktopAppInstaller_Dependencies.zip" -OutFile deps.zip
+          Invoke-WebRequest "$base/Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle" -OutFile installer.msixbundle
+          if ((Get-FileHash deps.zip).Hash -ne '30201a7a84d2204ec2f22729794f86f726cde5c6f33437d1e54a2bc113b500a0') { throw 'Dependency hash mismatch' }
+          if ((Get-FileHash installer.msixbundle).Hash -ne 'b2e5161a4e767b18965712a709ddb1b9c01e277a315deb0e125637fa2e627a3c') { throw 'Installer hash mismatch' }
+          Expand-Archive deps.zip deps
+          $packages = (Get-ChildItem deps/x64 -File -Recurse -Filter *.appx).FullName
+          Add-AppxPackage -Path installer.msixbundle -DependencyPath $packages
+          (Get-AppxPackage Microsoft.DesktopAppInstaller).InstallLocation >> $env:GITHUB_PATH
+      - if: matrix.channel == 'winget'
+        shell: pwsh
+        run: |
+          winget install --exact --id KARURA.OpenCIA --source winget --scope user --accept-source-agreements --accept-package-agreements --disable-interactivity
+          if ($LASTEXITCODE) { throw 'Installation failed' }
+          $link = "$env:LOCALAPPDATA/Microsoft/WinGet/Links/opencia_cli.exe"
+          $version = & $link version
+          if ($LASTEXITCODE -or "$version" -notlike "*$env:VERSION*") { throw "Unexpected version $version" }
+          $result = & $link detect samples/red_markers.jpg --config config/red_ellipses.yaml --json | ConvertFrom-Json
+          if ($LASTEXITCODE -or $result.detections.Count -ne 4) { throw 'Detection failed' }
