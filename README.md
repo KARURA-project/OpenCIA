@@ -30,6 +30,7 @@ Designed for small robots and CanSats, it also runs on a Raspberry Pi Zero 2 W.
 
 ## Contents
 
+- [Install the CLI](#install-the-cli)
 - [Try it in five minutes](#try-it-in-five-minutes)
 - [Use it in your project](#use-it-in-your-project)
 - [The command-line tool](#the-command-line-tool)
@@ -38,6 +39,45 @@ Designed for small robots and CanSats, it also runs on a Raspberry Pi Zero 2 W.
 - [Documentation](#documentation)
 - [Repository layout](#repository-layout)
 - [License](#license)
+
+## Install the CLI
+
+Choose one method. After installation, open a new terminal and run `opencia_cli version`.
+
+### Windows x64
+
+```powershell
+winget install --exact --id KARURA.OpenCIA --source winget
+```
+
+Without WinGet, extract the entire [portable ZIP](https://github.com/KARURA-project/OpenCIA/releases/latest) and keep the DLLs beside the executable.
+
+### macOS
+
+```sh
+brew install karura-project/tap/opencia
+```
+
+### Ubuntu 24.04 (AMD64 / ARM64)
+
+First [add the signing key and APT source](https://github.com/KARURA-project/opencia-apt#readme). The package includes the C++ development files.
+
+```sh
+sudo apt update
+sudo apt install opencia
+```
+
+### Cargo / uv (Linux / macOS)
+
+Both commands build from source. Install CMake, a C++17 compiler and OpenCV 4.6 or later with shared libraries and development headers. Use Cargo (Rust 1.75+) or uv (Python 3.9+).
+
+```sh
+cargo install --locked --git https://github.com/KARURA-project/OpenCIA.git --tag v1.0.0 opencia-cli
+```
+
+```sh
+uv tool install https://github.com/KARURA-project/OpenCIA/releases/download/v1.0.0/opencia_cli-1.0.0.tar.gz
+```
 
 ## Try it in five minutes
 

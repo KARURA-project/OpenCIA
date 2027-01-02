@@ -1,8 +1,8 @@
 # Changelog
 
-## 1.0.0 (unreleased)
+## 1.0.0 (2026-12-30)
 
-This is the first release planned for the rewritten C++17 library.
+This is the first release of the rewritten C++17 library.
 Projects using the legacy `openCIA::DetectObject` API can follow the
 [migration guide](docs/guide.md#migrating-from-the-original-opencia).
 
