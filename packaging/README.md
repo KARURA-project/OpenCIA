@@ -192,18 +192,17 @@ final commit and verify the exact bytes before publishing.
 SBOM に検出されないネイティブライブラリは別途確認してください。署名や公開、登録は行いません。
 マージ後のコミットから再ビルドし、配布するファイルのハッシュを再確認してください。
 
-## After registry approval / 公開・登録後の利用例
+## Published packages / 公開済みパッケージ
 
-These commands are prospective. The names and URLs must be verified before use.
-以下は登録後の例です。登録前は上記のローカル手順を使ってください。
+[Installation and prerequisites](../README.md#install-the-cli) · [インストール方法と前提条件](../README.ja.md#cli-のインストール)
 
 | Channel | Install | Remove |
 | --- | --- | --- |
 | APT (configured source) | `sudo apt install opencia` | `sudo apt remove opencia` |
 | Homebrew | `brew install karura-project/tap/opencia` | `brew uninstall opencia` |
-| WinGet | `winget install --exact --id KARURA.OpenCIA` | `winget uninstall --exact --id KARURA.OpenCIA` |
-| Cargo | `cargo install --locked opencia-cli` | `cargo uninstall opencia-cli` |
-| uv | `uv tool install opencia-cli` | `uv tool uninstall opencia-cli` |
+| WinGet | `winget install --exact --id KARURA.OpenCIA --source winget` | `winget uninstall --exact --id KARURA.OpenCIA` |
+| Cargo | `cargo install --locked --git https://github.com/KARURA-project/OpenCIA.git --tag v1.0.0 opencia-cli` | `cargo uninstall opencia-cli` |
+| uv | `uv tool install https://github.com/KARURA-project/OpenCIA/releases/download/v1.0.0/opencia_cli-1.0.0.tar.gz` | `uv tool uninstall opencia-cli` |
 
 Run `opencia_cli version` after installation. Install only one CLI on PATH at a time.
 複数の方法で同じ名前の CLI をインストールした場合は、PATH の優先順位を確認してください。
@@ -262,3 +261,44 @@ Windows x64 用 ZIP、ソース、crate、sdist、Formula、WinGet 用 ZIP と�
 ハッシュと部品表を生成します。WinGet にはリンクを解決する専用ランチャー付き ZIP を使います。
 公開前に内容と権利表示を確認し、配布 URL で WinGet を検証してください。
 APT 署名は CI の外で行います。ワークフローに公開権限や秘密鍵は不要です。
+
+## Updating distribution channels / 配布先の更新
+
+Attach all files before publishing a stable release. **Prepare channel updates**
+checks the files against `SHA256SUMS` and saves an unsigned `channel-updates`
+artifact for review. To retry, run the workflow on the release tag.
+
+安定版の公開前にすべての配布ファイルを添付してください。公開時に **Prepare channel updates**
+が SHA-256 を照合し、確認用の未署名ファイルを `channel-updates` にまとめます。
+再実行する場合は、対象のタグを選んでください。
+
+Use the reviewed release checkout, Python 3.10+, authenticated GitHub CLI and
+`dpkg-deb` or Docker. Use a new directory each time. Review the preview before
+running the second command. Submission requires GnuPG, the local APT signing
+key, write access to both KARURA distribution repositories and a personal
+fork of `microsoft/winget-pkgs`.
+
+対象のリリースのコード、Python 3.10 以降、認証済みの GitHub CLI、
+`dpkg-deb` または Docker を用意します。毎回新しい出力先を指定し、
+1 行目の結果を確認してから 2 行目を実行してください。2 行目には GnuPG、手元の APT 署名鍵、
+KARURA の両配布リポジトリへの書き込み権限、個人アカウントの
+`microsoft/winget-pkgs` フォークが必要です。
+
+```sh
+python3 packaging/update_channels.py out/preview
+GNUPGHOME="$HOME/.local/share/opencia-apt-signing" python3 packaging/update_channels.py out/submission --submit
+```
+
+`--submit` verifies a fresh download, signs the APT index locally and opens
+separate PRs for Homebrew, APT and WinGet. Each repository handles its own
+review and merge. Keep the signing key off GitHub. Cargo and uv use the Git tag
+and source archive directly. Update version examples in both READMEs and this
+guide with each release. Run **Published packages** after the catalogs update.
+It also runs every Monday at 03:23 UTC.
+
+`--submit` は配布物を再取得して検証し、手元で APT の索引に署名してから、
+Homebrew、APT、WinGet にそれぞれ更新 PR を作成します。マージは各配布先で行います。
+署名鍵は GitHub にアップロードしないでください。Cargo と uv は Git タグとソース配布物を
+直接使います。リリースごとに日英の README とこの文書のバージョン例を更新してください。
+配布先への反映後に **Published packages** を実行すると、インストールと画像検出を確認できます。
+毎週月曜の日本時間 12 時 23 分にも実行されます。

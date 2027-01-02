@@ -27,6 +27,7 @@ OpenCV で HSV の範囲に合う画素を抽出し、連結成分ごとに幾�
 
 ## 目次
 
+- [CLI のインストール](#cli-のインストール)
 - [5 分で試す](#5-分で試す)
 - [自分のプロジェクトで使う](#自分のプロジェクトで使う)
 - [コマンドラインツール](#コマンドラインツール)
@@ -35,6 +36,45 @@ OpenCV で HSV の範囲に合う画素を抽出し、連結成分ごとに幾�
 - [ドキュメント](#ドキュメント)
 - [リポジトリの構成](#リポジトリの構成)
 - [ライセンス](#ライセンス)
+
+## CLI のインストール
+
+以下からいずれかの方法を選び、インストール後に新しいターミナルで `opencia_cli version` を実行してください。
+
+### Windows x64
+
+```powershell
+winget install --exact --id KARURA.OpenCIA --source winget
+```
+
+WinGet を使わない場合は、[リリースページ](https://github.com/KARURA-project/OpenCIA/releases/latest) の `windows-x64.zip` で終わるファイルを展開し、DLL と実行ファイルを同じフォルダに置いてください。
+
+### macOS
+
+```sh
+brew install karura-project/tap/opencia
+```
+
+### Ubuntu 24.04 (AMD64 / ARM64)
+
+最初に [署名鍵と APT の取得先](https://github.com/KARURA-project/opencia-apt#readme) を登録してください。C++ の開発用ファイルも一緒に入ります。
+
+```sh
+sudo apt update
+sudo apt install opencia
+```
+
+### Cargo / uv (Linux / macOS)
+
+どちらもソースからビルドします。CMake、C++17 対応コンパイラ、OpenCV 4.6 以降の共有ライブラリと開発用ヘッダーを用意し、Cargo（Rust 1.75 以降）か uv（Python 3.9 以降）を選んでください。
+
+```sh
+cargo install --locked --git https://github.com/KARURA-project/OpenCIA.git --tag v1.0.0 opencia-cli
+```
+
+```sh
+uv tool install https://github.com/KARURA-project/OpenCIA/releases/download/v1.0.0/opencia_cli-1.0.0.tar.gz
+```
 
 ## 5 分で試す
 
